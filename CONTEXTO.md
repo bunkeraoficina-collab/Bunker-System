@@ -6,7 +6,7 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 
 - Sistema web, sem app nativo: o pai usa iPhone e tudo precisa funcionar no navegador. Dá para salvar na tela inicial (manifest + ícone).
 - Cadastro é feito no notebook, sem fotos. Checklist de entrada e fotos na OS são **opcionais e desligados por padrão** (Configurações).
-- Supabase fica numa conta da própria oficina (organização "Bunker"), separada das contas pessoais.
+- Supabase fica numa conta da própria oficina (organização "Bunker System", projeto `azjwmsqvfmjtxpxdagvd`, região us-east-2), separada das contas pessoais.
 - Visual segue o site da Bunker: fundo escuro, amarelo `#daab12`, fontes Big Shoulders Stencil, IBM Plex Sans e Share Tech Mono, logo do capacete com o símbolo de risco.
 - Perfis: dono, atendente, mecânico. Financeiro só para o dono.
 - Toda tabela nova recebe o gatilho de histórico (`registrar_alteracao`).
@@ -24,6 +24,15 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 | Virada | Importar dados do OficinaSystem | A fazer |
 
 ## Registro de alterações
+
+### 16/12/2026 — Banco da fase 0 criado no Supabase
+
+**O que mudou**
+- Migração `20261216000001_fundacao.sql` aplicada no projeto Supabase da oficina. As 3 tabelas estão com RLS ligado e as configurações iniciais gravadas (checklist e fotos desligados).
+- Código enviado para github.com/bunkeraoficina-collab/bunker-system.
+
+**Por quê**
+- Fechar a fase 0: falta só publicar na Vercel e criar a conta do dono.
 
 ### 16/12/2026 — Fase 0: base do sistema
 
