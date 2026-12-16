@@ -1,0 +1,27 @@
+import type { Metadata } from "next";
+import { exigirDono } from "@/lib/sessao";
+import { criarClienteServidor } from "@/lib/supabase/server";
+import { FormularioConfiguracoes } from "./formulario";
+
+export const metadata: Metadata = { title: "Configurações" };
+
+export default async function PaginaConfiguracoes() {
+  await exigirDono();
+  const supabase = await criarClienteServidor();
+  const { data } = await supabase.from("configuracoes").select("chave, valor");
+  const cfg = Object.fromEntries((data ?? []).map((c) => [c.chave, c.valor]));
+
+  return (
+    <div className="mx-auto max-w-3xl">
+      <h1 className="titulo-pagina">Configurações</h1>
+      <p className="mt-1 mb-6 text-apagado">
+        Liga e desliga funções do sistema. Toda mudança aqui fica registrada no histórico.
+      </p>
+      <FormularioConfiguracoes
+        nomeOficina={String(cfg.nome_oficina ?? "Bunker")}
+        checklistAtivo={cfg.checklist_entrada_ativo === true}
+        fotosAtivo={cfg.fotos_os_ativo === true}
+      />
+    </div>
+  );
+}

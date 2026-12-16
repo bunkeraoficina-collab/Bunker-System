@@ -1,36 +1,74 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Bunker System
 
-## Getting Started
+Sistema de gestão da **Bunker**, oficina de motos. Roda no navegador (notebook, iPhone e Android), sem app para baixar.
 
-First, run the development server:
+- Planejamento: [Bunker System — Planejamento](https://claude.ai/artifact/XRCfAnB5coUsJB1VBfW63u)
+- Registro de alterações: [`CONTEXTO.md`](CONTEXTO.md)
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Tecnologia
+
+| Parte | Escolha |
+|---|---|
+| Telas | Next.js 16 (App Router) + React 19 + Tailwind CSS 4 |
+| Banco e login | Supabase (PostgreSQL, Auth, regras de acesso por perfil) |
+| Hospedagem | Vercel |
+
+## Estrutura
+
+```
+src/
+  app/
+    login/              tela de entrar
+    (app)/              telas com login (menu lateral)
+      page.tsx          início
+      usuarios/         cadastro de usuários e perfis (só dono)
+      historico/        quem alterou o quê (só dono)
+      configuracoes/    liga/desliga funções, ex.: checklist de entrada (só dono)
+      [modulo]/         telas das próximas fases ("chega na fase X")
+  components/casca.tsx  menu lateral e menu do celular
+  lib/
+    menu.ts             itens do menu, fase de cada um e quem vê
+    sessao.ts           usuário logado e checagem de dono
+    supabase/           clientes do Supabase (navegador, servidor, proxy)
+  proxy.ts              renova a sessão e manda para /login quem não entrou
+supabase/migrations/    criação das tabelas, em ordem
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Perfis
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Perfil | Vê |
+|---|---|
+| Dono | Tudo, inclusive financeiro, usuários, histórico e configurações |
+| Atendente | OS, quadro, clientes, motos, peças e serviços, caixa |
+| Mecânico | OS, quadro, clientes, motos, peças e serviços |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+A primeira conta criada no Supabase vira **dono** automaticamente. As outras são criadas pelo dono na tela Usuários.
 
-## Learn More
+## Histórico de alterações (auditoria)
 
-To learn more about Next.js, take a look at the following resources:
+Toda tabela com o gatilho `registrar_alteracao` grava em `historico_alteracoes` quem mudou, quando e o antes/depois de cada campo. Para auditar uma tabela nova, na migração dela:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```sql
+create trigger <tabela>_historico
+  after insert or update or delete on public.<tabela>
+  for each row execute function public.registrar_alteracao();
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Como colocar no ar
 
-## Deploy on Vercel
+1. **Supabase**: no projeto da oficina, rode `supabase/migrations/*.sql` em ordem (SQL Editor ou `supabase db push`).
+2. **Primeiro acesso**: em Authentication → Users → *Add user*, crie o usuário do dono com e-mail e senha e marque *Auto Confirm*. Ele vira dono.
+3. **Desligar cadastro público**: Authentication → Sign In / Providers → desmarque *Allow new users to sign up*. Só o dono cria usuários.
+4. **Vercel**: importe este repositório e configure as variáveis de `.env.example`:
+   - `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (Supabase → Project Settings → API Keys)
+   - `SUPABASE_SECRET_KEY` (chave secreta, só no servidor)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Rodar no computador
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+cp .env.example .env.local   # preencher com as chaves do Supabase
+npm install
+npm run dev                  # http://localhost:3000
+```
+
+Antes de enviar mudanças: `npm run lint && npm run build`.

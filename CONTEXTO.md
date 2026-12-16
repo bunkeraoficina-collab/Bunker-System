@@ -1,0 +1,38 @@
+# Contexto e registro de alterações
+
+Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com data, o que mudou e por quê, a mais recente primeiro. O planejamento completo fica no documento [Bunker System — Planejamento](https://claude.ai/artifact/XRCfAnB5coUsJB1VBfW63u); este arquivo é o registro do que foi feito no código.
+
+## Decisões em vigor
+
+- Sistema web, sem app nativo: o pai usa iPhone e tudo precisa funcionar no navegador. Dá para salvar na tela inicial (manifest + ícone).
+- Cadastro é feito no notebook, sem fotos. Checklist de entrada e fotos na OS são **opcionais e desligados por padrão** (Configurações).
+- Supabase fica numa conta da própria oficina (organização "Bunker"), separada das contas pessoais.
+- Visual segue o site da Bunker: fundo escuro, amarelo `#daab12`, fontes Big Shoulders Stencil, IBM Plex Sans e Share Tech Mono, logo do capacete com o símbolo de risco.
+- Perfis: dono, atendente, mecânico. Financeiro só para o dono.
+- Toda tabela nova recebe o gatilho de histórico (`registrar_alteracao`).
+
+## Fases
+
+| Fase | Conteúdo | Situação |
+|---|---|---|
+| 0 | Fundação: repositório, banco, hospedagem, login com perfis, histórico, layout com a marca | Em andamento |
+| 1 | Cadastros, OS com checklist opcional, quadro da oficina, Lista de OS, orçamento por PDF/WhatsApp/link, caixa do dia | A fazer |
+| 2 | Lançamentos, contas a pagar/receber, dashboard financeiro, importação da planilha do Excel | A fazer |
+| 3 | Estoque, compras, kits de revisão, comissões, agenda, PDV | A fazer |
+| 4 | Histórico da moto, lembretes, garantia, link de acompanhamento, pesquisa, DRE e relatórios | A fazer |
+| 5 | Notas fiscais via emissor | A fazer |
+| Virada | Importar dados do OficinaSystem | A fazer |
+
+## Registro de alterações
+
+### 16/12/2026 — Fase 0: base do sistema
+
+**O que mudou**
+- Projeto Next.js 16 + Tailwind 4 + Supabase criado.
+- Migração `20261216000001_fundacao.sql`: tabelas `usuarios` (perfil dono/atendente/mecânico, comissão, ativo), `configuracoes` (nome da oficina, checklist de entrada e fotos desligados) e `historico_alteracoes`, com regras de acesso (RLS) por perfil. A primeira conta vira dono; o banco impede ficar sem nenhum dono ativo.
+- Gatilho genérico `registrar_alteracao` grava quem mudou, quando e o antes/depois de cada campo.
+- Telas: login; início; menu lateral (notebook) e menu deslizante (celular) com as telas das próximas fases marcadas F1/F2; Usuários (criar, mudar perfil e comissão, desativar, trocar senha); Histórico; Configurações.
+- Marca e cores do site da Bunker; ícone para salvar na tela inicial do iPhone.
+
+**Por quê**
+- Fase 0 do planejamento: tudo que as próximas fases precisam (login, perfis, auditoria e layout) antes de começar a OS e o quadro da oficina.

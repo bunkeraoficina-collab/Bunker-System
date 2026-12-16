@@ -1,9 +1,8 @@
 import type { NextConfig } from "next";
 
+// Sistema interno com login: todas as telas são dinâmicas (leem a sessão),
+// então o modelo de Cache Components fica desligado.
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
   turbopack: {
     rules: {
       "*.css": {

@@ -1,26 +1,61 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Cores e fontes do site da Bunker (bunkersite) */
+@theme {
+  --color-fundo: #0d0b08;
+  --color-painel: #14110d;
+  --color-parede: #1d1915;
+  --color-aco: #2f2b25;
+  --color-borda: #2a2722;
+  --color-papel: #e6dfce;
+  --color-texto: #d8d0ba;
+  --color-apagado: #a09d93;
+  --color-amarelo: #daab12;
+  --color-amarelo-claro: #f2c21b;
+  --color-ferrugem: #a4472a;
+  --color-verde: #5e9a4b;
+
+  --font-display: var(--font-big-shoulders), Impact, "Arial Narrow", sans-serif;
+  --font-sans: var(--font-plex), "Helvetica Neue", Arial, sans-serif;
+  --font-mono: var(--font-share-tech), ui-monospace, Menlo, monospace;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  color-scheme: dark;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-fundo);
+  color: var(--color-texto);
+  font-family: var(--font-sans);
+}
+
+/* Faixa zebrada amarela e preta, como a fita do site */
+.fita {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--color-amarelo) 0 10px,
+    var(--color-painel) 10px 20px
+  );
+}
+
+@layer components {
+  .campo {
+    @apply w-full rounded-md border border-borda bg-fundo px-3 py-2.5 text-papel placeholder:text-apagado/60 outline-none focus:border-amarelo focus:ring-1 focus:ring-amarelo;
+  }
+  .botao {
+    @apply inline-flex items-center justify-center gap-2 rounded-md bg-amarelo px-4 py-2.5 font-semibold text-fundo transition hover:bg-amarelo-claro disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .botao-secundario {
+    @apply inline-flex items-center justify-center gap-2 rounded-md border border-aco bg-parede px-3 py-2 text-sm text-papel transition hover:border-amarelo disabled:opacity-60;
+  }
+  .cartao {
+    @apply rounded-lg border border-borda bg-painel;
+  }
+  .rotulo {
+    @apply mb-1 block text-xs font-medium uppercase tracking-wide text-apagado;
+  }
+  .titulo-pagina {
+    @apply font-display text-3xl font-extrabold uppercase tracking-wide text-papel;
+  }
 }
