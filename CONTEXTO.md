@@ -29,10 +29,10 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 ### 17/12/2026 — Login/sessão como middleware (edge) por causa do erro 500 na Cloudflare
 
 **O que mudou**
-- \`src/proxy.ts\` virou \`src/middleware.ts\` (função \`middleware\`). O conteúdo é o mesmo.
+- `src/proxy.ts` virou `src/middleware.ts` (função `middleware`). O conteúdo é o mesmo.
 
 **Por quê**
-- Na Cloudflare o site respondeu "Internal Server Error" em todas as páginas. O \`proxy.ts\` do Next 16 roda em Node, e o OpenNext avisa que o middleware em Node é experimental na Cloudflare. O \`middleware.ts\` roda no modo edge, que o OpenNext suporta oficialmente. O Next avisa que o nome \`middleware\` está obsoleto, mas funciona. No computador (wrangler dev) as duas versões funcionam, então a causa na Cloudflare ainda precisa ser confirmada nos logs do Worker.
+- Na Cloudflare o site respondeu "Internal Server Error" em todas as páginas. O `proxy.ts` do Next 16 roda em Node, e o OpenNext avisa que o middleware em Node é experimental na Cloudflare. O `middleware.ts` roda no modo edge, que o OpenNext suporta oficialmente. O Next avisa que o nome `middleware` está obsoleto, mas funciona. No computador (wrangler dev) as duas versões funcionam, então a causa na Cloudflare ainda precisa ser confirmada nos logs do Worker.
 
 ### 17/12/2026 — Endereço na Cloudflare
 
