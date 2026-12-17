@@ -1,0 +1,119 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { erroDoBanco, inteiro, numero, texto } from "@/lib/campos";
+import { ORDEM_SITUACOES } from "@/lib/formato";
+import { usuarioAtual } from "@/lib/sessao";
+import { criarClienteServidor } from "@/lib/supabase/server";
+import type { Resultado, SituacaoOS } from "@/lib/tipos";
+
+function revalidarOS(id: string) {
+  revalidatePath(`/os/${id}`);
+  revalidatePath("/os");
+  revalidatePath("/quadro");
+}
+
+export async function criarOS(_: Resultado, form: FormData): Promise<Resultado> {
+  await usuarioAtual();
+  const dados = {
+    cliente_id: texto(form, "cliente_id"),
+    moto_id: texto(form, "moto_id"),
+    mecanico_id: texto(form, "mecanico_id"),
+    km_entrada: inteiro(form, "km_entrada"),
+    defeito_relatado: texto(form, "defeito_relatado"),
+    previsao: texto(form, "previsao"),
+  };
+  if (!dados.cliente_id || !dados.moto_id) return { erro: "Escolha o cliente e a moto." };
+  if (Number.isNaN(dados.km_entrada)) return { erro: "O km precisa ser um número." };
+
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase.from("ordens_servico").insert(dados).select("id").single();
+  if (error) return { erro: erroDoBanco(error) };
+  revalidatePath("/quadro");
+  revalidatePath("/os");
+  redirect(`/os/${data.id}`);
+}
+
+export async function salvarOS(_: Resultado, form: FormData): Promise<Resultado> {
+  await usuarioAtual();
+  const id = texto(form, "id")!;
+  const dados = {
+    mecanico_id: texto(form, "mecanico_id"),
+    km_entrada: inteiro(form, "km_entrada"),
+    defeito_relatado: texto(form, "defeito_relatado"),
+    diagnostico: texto(form, "diagnostico"),
+    observacoes: texto(form, "observacoes"),
+    previsao: texto(form, "previsao"),
+    desconto: numero(form, "desconto") ?? 0,
+  };
+  if (Number.isNaN(dados.km_entrada) || Number.isNaN(dados.desconto)) {
+    return { erro: "Confira o km e o desconto." };
+  }
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.from("ordens_servico").update(dados).eq("id", id);
+  if (error) return { erro: erroDoBanco(error) };
+  revalidarOS(id);
+  return { ok: "OS salva." };
+}
+
+export async function mudarSituacao(_: Resultado, form: FormData): Promise<Resultado> {
+  await usuarioAtual();
+  const id = texto(form, "id")!;
+  const situacao = texto(form, "situacao") as SituacaoOS;
+  if (!ORDEM_SITUACOES.includes(situacao)) return { erro: "Situação inválida." };
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.from("ordens_servico").update({ situacao }).eq("id", id);
+  if (error) return { erro: erroDoBanco(error) };
+  revalidarOS(id);
+  return {};
+}
+
+export async function adicionarItem(_: Resultado, form: FormData): Promise<Resultado> {
+  await usuarioAtual();
+  const osId = texto(form, "os_id")!;
+  const catalogo = texto(form, "catalogo"); // "p:<id>" ou "s:<id>"
+  const tipo = (texto(form, "tipo") ?? (catalogo?.startsWith("s:") ? "servico" : "peca")) as "peca" | "servico";
+  const dados = {
+    os_id: osId,
+    tipo,
+    produto_id: catalogo?.startsWith("p:") ? catalogo.slice(2) : null,
+    servico_id: catalogo?.startsWith("s:") ? catalogo.slice(2) : null,
+    descricao: texto(form, "descricao"),
+    quantidade: numero(form, "quantidade") ?? 1,
+    valor_unitario: numero(form, "valor_unitario") ?? 0,
+    mecanico_id: texto(form, "mecanico_id"),
+  };
+  if (!dados.descricao) return { erro: "Escreva a descrição do item." };
+  if (Number.isNaN(dados.quantidade) || Number.isNaN(dados.valor_unitario) || dados.quantidade <= 0) {
+    return { erro: "Confira quantidade e valor." };
+  }
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.from("itens_os").insert(dados);
+  if (error) return { erro: erroDoBanco(error) };
+  revalidarOS(osId);
+  return { ok: "Item adicionado." };
+}
+
+export async function alternarItem(_: Resultado, form: FormData): Promise<Resultado> {
+  await usuarioAtual();
+  const id = texto(form, "id")!;
+  const osId = texto(form, "os_id")!;
+  const nova = texto(form, "situacao") === "recusado" ? "recusado" : "aprovado";
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.from("itens_os").update({ situacao: nova }).eq("id", id);
+  if (error) return { erro: erroDoBanco(error) };
+  revalidarOS(osId);
+  return {};
+}
+
+export async function removerItem(_: Resultado, form: FormData): Promise<Resultado> {
+  await usuarioAtual();
+  const id = texto(form, "id")!;
+  const osId = texto(form, "os_id")!;
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.from("itens_os").delete().eq("id", id);
+  if (error) return { erro: erroDoBanco(error) };
+  revalidarOS(osId);
+  return {};
+}

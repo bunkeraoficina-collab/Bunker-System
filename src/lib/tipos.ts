@@ -27,3 +27,99 @@ export type Alteracao = {
   usuario_nome: string | null;
   criado_em: string;
 };
+
+export type Cliente = {
+  id: string;
+  nome: string;
+  cpf_cnpj: string | null;
+  telefone: string | null;
+  email: string | null;
+  endereco: string | null;
+  observacoes: string | null;
+  criado_em: string;
+};
+
+export type Moto = {
+  id: string;
+  cliente_id: string;
+  placa: string;
+  marca: string | null;
+  modelo: string;
+  ano: number | null;
+  cor: string | null;
+  cilindrada: number | null;
+  chassi: string | null;
+  km_atual: number | null;
+  observacoes: string | null;
+};
+
+export type Produto = {
+  id: string;
+  codigo: string | null;
+  descricao: string;
+  marca: string | null;
+  custo: number;
+  preco_venda: number;
+  estoque_atual: number;
+  estoque_minimo: number;
+  ativo: boolean;
+};
+
+export type Servico = {
+  id: string;
+  descricao: string;
+  preco: number;
+  tempo_estimado_min: number | null;
+  ativo: boolean;
+};
+
+export type SituacaoOS =
+  | "orcamento"
+  | "aguardando_aprovacao"
+  | "aprovada"
+  | "em_execucao"
+  | "aguardando_peca"
+  | "pronta"
+  | "entregue"
+  | "cancelada";
+
+export type OrdemServico = {
+  id: string;
+  numero: number;
+  situacao: SituacaoOS;
+  cliente_id: string;
+  moto_id: string;
+  mecanico_id: string | null;
+  km_entrada: number | null;
+  defeito_relatado: string | null;
+  diagnostico: string | null;
+  observacoes: string | null;
+  previsao: string | null;
+  aberta_em: string;
+  finalizada_em: string | null;
+  desconto: number;
+  total_bruto: number;
+  total_liquido: number;
+};
+
+export type ItemOS = {
+  id: string;
+  os_id: string;
+  tipo: "peca" | "servico";
+  produto_id: string | null;
+  servico_id: string | null;
+  descricao: string;
+  quantidade: number;
+  valor_unitario: number;
+  mecanico_id: string | null;
+  situacao: "aprovado" | "recusado";
+};
+
+/** OS com cliente, moto e mecânico já juntos (para listas e quadro). */
+export type OSResumo = OrdemServico & {
+  clientes: Pick<Cliente, "nome" | "telefone"> | null;
+  motos: Pick<Moto, "placa" | "modelo" | "marca"> | null;
+  mecanico: Pick<Usuario, "nome"> | null;
+};
+
+export type Resultado = { ok?: string; erro?: string };

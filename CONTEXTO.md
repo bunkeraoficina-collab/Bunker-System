@@ -16,8 +16,8 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 
 | Fase | Conteúdo | Situação |
 |---|---|---|
-| 0 | Fundação: repositório, banco, hospedagem (Cloudflare), login com perfis, histórico, layout com a marca | Em andamento |
-| 1 | Cadastros, OS com checklist opcional, modo offline com sincronização, app para PC (Tauri), quadro da oficina, Lista de OS, orçamento por PDF/WhatsApp/link, caixa do dia | A fazer |
+| 0 | Fundação: repositório, banco, hospedagem (Cloudflare), login com perfis, histórico, layout com a marca | Pronta; falta publicar na Cloudflare |
+| 1 | Cadastros, OS com checklist opcional, modo offline com sincronização, app para PC (Tauri), quadro da oficina, Lista de OS, orçamento por PDF/WhatsApp/link, caixa do dia | Em andamento: cadastros, OS, quadro, Lista de OS e WhatsApp prontos |
 | 2 | Lançamentos, contas a pagar/receber, dashboard financeiro, importação da planilha do Excel | A fazer |
 | 3 | Estoque, compras, kits de revisão, comissões, agenda, PDV | A fazer |
 | 4 | Histórico da moto, lembretes, garantia, link de acompanhamento, pesquisa, DRE e relatórios | A fazer |
@@ -25,6 +25,17 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 | Virada | Importar dados do OficinaSystem | A fazer |
 
 ## Registro de alterações
+
+### 17/12/2026 — Fase 1 (parte 1): cadastros, OS e quadro da oficina
+
+**O que mudou**
+- Migração `20261217000001_cadastros_os.sql` (já aplicada no Supabase): `clientes`, `motos` (placa única, gravada sem traço e em maiúsculas), `produtos`, `servicos`, `ordens_servico` (número sequencial, 8 situações) e `itens_os` (peça/serviço, aprovado/recusado). Todas com RLS (equipe ativa vê, cria e altera; só o dono apaga) e histórico de alterações.
+- O banco calcula sozinho os totais da OS (só itens aprovados, menos desconto), a data de entrega e o km atual da moto, e impede OS com moto de outro cliente.
+- Telas: Clientes (busca por nome, telefone, CPF ou placa; motos e histórico de OS do cliente), Motos, Peças e serviços (custo só aparece para o dono), Nova OS em dois passos (cliente → moto e entrada), OS (situação, itens do catálogo ou avulsos, aprovou/recusou por item, desconto, orçamento pronto no WhatsApp), Lista de OS com filtros e Quadro da oficina (colunas por situação, contadores dentro/prontas/fora, botão para avançar a etapa, filtro por mecânico).
+- Situações da OS: orçamento, aguardando aprovação, aprovada, em execução, aguardando peça, pronta, entregue, cancelada.
+
+**Por quê**
+- Prioridade da oficina: ver as OS organizadas e saber o que está dentro e fora. Ainda faltam na fase 1: checklist de entrada opcional, PDF e link de aprovação, caixa do dia, modo offline e o app para PC.
 
 ### 17/12/2026 — Hospedagem na Cloudflare em vez da Vercel
 
