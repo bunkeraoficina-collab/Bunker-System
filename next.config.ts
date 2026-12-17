@@ -14,3 +14,7 @@ const nextConfig: NextConfig = {
 };
 
 export default nextConfig;
+
+// Permite usar recursos da Cloudflare no `next dev`.
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
+initOpenNextCloudflareForDev();

@@ -16,7 +16,7 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 
 | Fase | Conteúdo | Situação |
 |---|---|---|
-| 0 | Fundação: repositório, banco, hospedagem, login com perfis, histórico, layout com a marca | Em andamento |
+| 0 | Fundação: repositório, banco, hospedagem (Cloudflare), login com perfis, histórico, layout com a marca | Em andamento |
 | 1 | Cadastros, OS com checklist opcional, modo offline com sincronização, app para PC (Tauri), quadro da oficina, Lista de OS, orçamento por PDF/WhatsApp/link, caixa do dia | A fazer |
 | 2 | Lançamentos, contas a pagar/receber, dashboard financeiro, importação da planilha do Excel | A fazer |
 | 3 | Estoque, compras, kits de revisão, comissões, agenda, PDV | A fazer |
@@ -25,6 +25,14 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 | Virada | Importar dados do OficinaSystem | A fazer |
 
 ## Registro de alterações
+
+### 17/12/2026 — Hospedagem na Cloudflare em vez da Vercel
+
+**O que mudou**
+- Adaptador `@opennextjs/cloudflare` e `wrangler` instalados; `wrangler.jsonc`, `open-next.config.ts`, `public/_headers` e scripts `preview`/`deploy`. README com o passo a passo da Cloudflare.
+
+**Por quê**
+- O plano grátis da Vercel não permite uso comercial e o Pro custa cerca de US$ 20 por mês. O GitHub Pages não roda sistema com login. A Cloudflare tem plano grátis com 100 mil acessos por dia e permite uso comercial.
 
 ### 17/12/2026 — Banco refeito em São Paulo
 
