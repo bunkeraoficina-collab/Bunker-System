@@ -4,7 +4,7 @@ Janela própria do Bunker System, feita com [Tauri 2](https://v2.tauri.app). Abr
 
 ## Gerar o instalador
 
-1. Publique o sistema na Cloudflare e copie o endereço (ex.: `https://bunker-system.SEU-USUARIO.workers.dev`).
+1. Publique o sistema na Cloudflare e copie o endereço (hoje: `https://bunker-the-system.bunkeraoficina.workers.dev`, já vem preenchido).
 2. No GitHub: **Actions → App para PC → Run workflow**, cole o endereço e confirme.
 3. Quando terminar (uns 10–15 min), baixe `bunker-system-windows` no fim da página da execução. Dentro tem o instalador `.exe` (e um `.msi`).
 
