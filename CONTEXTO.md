@@ -18,13 +18,26 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 |---|---|---|
 | 0 | Fundação: repositório, banco, hospedagem (Cloudflare), login com perfis, histórico, layout com a marca | Pronta; falta publicar na Cloudflare |
 | 1 | Cadastros, OS com checklist opcional, modo offline com sincronização, app para PC (Tauri), quadro da oficina, Lista de OS, orçamento por PDF/WhatsApp/link, caixa do dia | Pronta no código; falta publicar e testar com login de verdade |
-| 2 | Lançamentos, contas a pagar/receber, dashboard financeiro, importação da planilha do Excel | A fazer |
+| 2 | Lançamentos, contas a pagar/receber, dashboard financeiro, importação da planilha do Excel | Pronta no código; falta a planilha real para importar |
 | 3 | Estoque, compras, kits de revisão, comissões, agenda, PDV | A fazer |
 | 4 | Histórico da moto, lembretes, garantia, link de acompanhamento, pesquisa, DRE e relatórios | A fazer |
 | 5 | Notas fiscais via emissor | A fazer |
 | Virada | Importar dados do OficinaSystem | A fazer |
 
 ## Registro de alterações
+
+### 17/12/2026 — Fase 2: financeiro completo
+
+**O que mudou**
+- Migrações `20261217000005_visoes_financeiro.sql` (visões `saldo_contas` e `resumo_mensal`, com RLS de quem consulta) e `20261217000006_importacao.sql` (coluna `importacao_id` em lançamentos), já aplicadas.
+- Contas a pagar e receber (`/lancamentos`): filtros por vencimento, tipo, situação (aberto, atrasado, pago), categoria e busca; resumo recebido/a receber/pago/a pagar; dar baixa ou reabrir com um clique; editar e apagar; novo lançamento com parcelamento mensal (centavos divididos sem sobra); exportação para Excel (CSV com `;`, vírgula decimal e acentos certos).
+- Fixos do mês: cadastro de contas que se repetem (dia do vencimento, categoria, conta) e botão "Gerar contas do mês" que não duplica.
+- Dashboard financeiro (`/financeiro`, só o dono): período com atalhos (este mês, mês passado, este ano); entrou, saiu, resultado e margem; ticket médio por OS; a receber, a pagar e atrasados; gráfico de 12 meses entradas x saídas (com dica no mouse e tabela); para onde foi o dinheiro (por categoria), de onde veio, como os clientes pagaram, saldo por conta e o que vence nos próximos 7 dias.
+- Importar planilha (`/financeiro/importar`): lê .xlsx (todas as abas) e .csv; acha o cabeçalho e sugere as colunas; aceita datas BR, do Excel e ISO, valores "R$ 1.234,56", negativos e entre parênteses; entrada/saída por coluna, pelo sinal ou fixo; cria as categorias que faltam; mostra prévia e linhas puladas antes de gravar; cada importação pode ser desfeita.
+- Contas e categorias (`/financeiro/cadastros`): criar e editar contas (saldo inicial e formas que caem nela) e categorias.
+
+**Por quê**
+- Fase 2 do plano: trocar a planilha do Excel por um painel dentro do sistema. A importação ficou genérica porque a planilha ainda não chegou; quando chegar, é só escolher as colunas.
 
 ### 17/12/2026 — Fase 1 (parte 4): modo offline e app para PC
 
