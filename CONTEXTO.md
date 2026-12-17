@@ -26,10 +26,10 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 
 ## Registro de alterações
 
-### 18/12/2026 — Fase 3: estoque, compras, kits, agenda, balcão e comissões
+### 17/12/2026 — Fase 3: estoque, compras, kits, agenda, balcão e comissões
 
 **O que mudou**
-- Migração `20261218000001_estoque_equipe.sql` (testada em PGlite; aplicar no Supabase depende de confirmação no painel): `movimentos_estoque` (todo movimento atualiza o saldo da peça), `compras` e `itens_compra`, `kits` e `itens_kit`, `agendamentos`, `vendas` e `itens_venda`, e `lancamentos.venda_id`. Funções: baixa das peças quando a OS é entregue (e devolução se sair de "entregue"), `receber_compra` (entra no estoque, atualiza o custo, cria conta a pagar parcelada), `finalizar_venda` e `cancelar_venda` (balcão). Tudo com RLS e histórico.
+- Migração `20261217000007_estoque_equipe.sql` (testada em PGlite; aplicar no Supabase depende de confirmação no painel): `movimentos_estoque` (todo movimento atualiza o saldo da peça), `compras` e `itens_compra`, `kits` e `itens_kit`, `agendamentos`, `vendas` e `itens_venda`, e `lancamentos.venda_id`. Funções: baixa das peças quando a OS é entregue (e devolução se sair de "entregue"), `receber_compra` (entra no estoque, atualiza o custo, cria conta a pagar parcelada), `finalizar_venda` e `cancelar_venda` (balcão). Tudo com RLS e histórico.
 - Estoque (`/estoque`): saldo, abaixo do mínimo, valor em estoque (dono), ajuste por contagem/entrada/perda e últimos movimentos. O cadastro da peça agora ajusta o estoque por movimento (fica no histórico) em vez de sobrescrever o número.
 - Fornecedores (`/fornecedores`) e Compras (`/compras`): pedido com itens e frete; "Receber compra" com vencimento, parcelas e forma.
 - Kits de revisão (`/kits`): peças e serviços por modelo; na OS, "Aplicar kit" (os kits do modelo da moto aparecem primeiro).
