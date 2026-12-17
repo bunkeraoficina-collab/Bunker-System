@@ -21,10 +21,21 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 | 2 | Lançamentos, contas a pagar/receber, dashboard financeiro, importação da planilha do Excel | Pronta no código; falta a planilha real para importar |
 | 3 | Estoque, compras, kits de revisão, comissões, agenda, PDV | Pronta no código; migração esperando aplicar no Supabase |
 | 4 | Histórico da moto, lembretes, garantia, link de acompanhamento, pesquisa, DRE e relatórios | Pronta no código; migração esperando aplicar no Supabase |
-| 5 | Notas fiscais via emissor | A fazer |
+| 5 | Notas fiscais via emissor | Estrutura pronta (registro manual); falta o contador definir regime e emissor |
 | Virada | Importar dados do OficinaSystem | A fazer |
 
 ## Registro de alterações
+
+### 17/12/2026 — Fase 5 (estrutura): notas fiscais
+
+**O que mudou**
+- Migração `20261217000009_fiscal.sql` (testada em PGlite; aplicar depois da fase 4): tabela `notas_fiscais` (NFS-e, NF-e, NFC-e; ligada à OS, venda ou cliente; número, série, chave, valor, links do PDF/XML só https, situação) e configuração `fiscal` (provedor "manual", ambiente homologação).
+- Tela `/fiscal` (dono e atendente): registrar nota emitida fora do sistema, cancelar, filtros, e configuração do emissor (só dono).
+- `src/lib/fiscal/emissor.ts`: interface única para o emissor (Focus NFe, NFE.io, PlugNotas ou outro), para trocar o modo manual pela emissão automática sem mexer nas telas.
+- Menu: "Notas fiscais".
+
+**Por quê**
+- A emissão automática depende do regime tributário e do emissor que o contador escolher. Até lá, a oficina já registra as notas no sistema e o resto fica pronto para ligar o emissor.
 
 ### 17/12/2026 — Fase 4: cliente e relatórios
 

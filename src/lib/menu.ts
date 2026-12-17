@@ -155,6 +155,14 @@ export const MENU: GrupoMenu[] = [
         perfis: ["dono"],
         descricao: "DRE mês a mês, serviços e peças que mais saem, melhores clientes e avaliações.",
       },
+      {
+        rotulo: "Notas fiscais",
+        href: "/fiscal",
+        icone: "receipt",
+        fase: 0,
+        perfis: ["dono", "atendente"],
+        descricao: "Notas das OS e do balcão. Emissão automática depois de falar com o contador.",
+      },
     ],
   },
   {
