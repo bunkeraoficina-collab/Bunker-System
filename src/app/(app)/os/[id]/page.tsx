@@ -18,6 +18,7 @@ import { criarClienteServidor } from "@/lib/supabase/server";
 import type { Cliente, Conta, ItemOS, Lancamento, Moto, OrdemServico } from "@/lib/tipos";
 import { linkWhatsApp } from "@/lib/whatsapp";
 import { estornarRecebimento, receberOS } from "../../caixa/actions";
+import { aplicarKit } from "../../kits/actions";
 import { adicionarItem, alternarItem, mudarSituacao, removerItem, salvarChecklist, salvarOS } from "../actions";
 
 export async function generateMetadata({ params }: PageProps<"/os/[id]">): Promise<Metadata> {
@@ -51,6 +52,9 @@ export default async function PaginaOS({ params }: PageProps<"/os/[id]">) {
       supabase.from("configuracoes").select("chave, valor").in("chave", ["checklist_entrada_ativo", "checklist_itens"]),
       enderecoSite(),
     ]);
+  const { data: kits } = await supabase.from("kits").select("id, nome, modelos").eq("ativo", true).order("nome");
+  const modelo = (moto?.modelo ?? "").toLowerCase();
+  const kitsOrdenados = (kits ?? []).sort((a, b) => Number(Boolean(b.modelos?.toLowerCase().includes(modelo) && modelo)) - Number(Boolean(a.modelos?.toLowerCase().includes(modelo) && modelo)));
   const conf = Object.fromEntries((cfg ?? []).map((c) => [c.chave, c.valor]));
   const mostrarChecklist = conf.checklist_entrada_ativo === true || Boolean(os.checklist);
   const itensChecklist = itensDoChecklist(conf.checklist_itens);
@@ -216,6 +220,19 @@ export default async function PaginaOS({ params }: PageProps<"/os/[id]">) {
             </tfoot>
           </table>
         </div>
+
+        {kitsOrdenados.length > 0 && !fechada && (
+          <FormAcao acao={aplicarKit} className="cartao mt-3 flex flex-wrap items-end gap-3 p-4" botao="Aplicar kit" botaoClasse="botao-secundario">
+            <input type="hidden" name="os_id" value={os.id} />
+            <div className="min-w-56 flex-1">
+              <label className="rotulo" htmlFor="kit_id">Kit de revisão</label>
+              <select id="kit_id" name="kit_id" className="campo" defaultValue="">
+                <option value="">Escolha...</option>
+                {kitsOrdenados.map((k) => <option key={k.id} value={k.id}>{k.nome}{k.modelos ? ` (${k.modelos})` : ""}</option>)}
+              </select>
+            </div>
+          </FormAcao>
+        )}
 
         <details className="cartao mt-3" open={lista.length === 0}>
           <summary className="cursor-pointer p-4 font-medium text-amarelo">+ Adicionar peça ou serviço</summary>

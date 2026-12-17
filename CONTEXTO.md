@@ -19,12 +19,26 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 | 0 | Fundação: repositório, banco, hospedagem (Cloudflare), login com perfis, histórico, layout com a marca | Pronta; falta publicar na Cloudflare |
 | 1 | Cadastros, OS com checklist opcional, modo offline com sincronização, app para PC (Tauri), quadro da oficina, Lista de OS, orçamento por PDF/WhatsApp/link, caixa do dia | Pronta no código; falta publicar e testar com login de verdade |
 | 2 | Lançamentos, contas a pagar/receber, dashboard financeiro, importação da planilha do Excel | Pronta no código; falta a planilha real para importar |
-| 3 | Estoque, compras, kits de revisão, comissões, agenda, PDV | A fazer |
+| 3 | Estoque, compras, kits de revisão, comissões, agenda, PDV | Pronta no código; migração esperando aplicar no Supabase |
 | 4 | Histórico da moto, lembretes, garantia, link de acompanhamento, pesquisa, DRE e relatórios | A fazer |
 | 5 | Notas fiscais via emissor | A fazer |
 | Virada | Importar dados do OficinaSystem | A fazer |
 
 ## Registro de alterações
+
+### 18/12/2026 — Fase 3: estoque, compras, kits, agenda, balcão e comissões
+
+**O que mudou**
+- Migração `20261218000001_estoque_equipe.sql` (testada em PGlite; aplicar no Supabase depende de confirmação no painel): `movimentos_estoque` (todo movimento atualiza o saldo da peça), `compras` e `itens_compra`, `kits` e `itens_kit`, `agendamentos`, `vendas` e `itens_venda`, e `lancamentos.venda_id`. Funções: baixa das peças quando a OS é entregue (e devolução se sair de "entregue"), `receber_compra` (entra no estoque, atualiza o custo, cria conta a pagar parcelada), `finalizar_venda` e `cancelar_venda` (balcão). Tudo com RLS e histórico.
+- Estoque (`/estoque`): saldo, abaixo do mínimo, valor em estoque (dono), ajuste por contagem/entrada/perda e últimos movimentos. O cadastro da peça agora ajusta o estoque por movimento (fica no histórico) em vez de sobrescrever o número.
+- Fornecedores (`/fornecedores`) e Compras (`/compras`): pedido com itens e frete; "Receber compra" com vencimento, parcelas e forma.
+- Kits de revisão (`/kits`): peças e serviços por modelo; na OS, "Aplicar kit" (os kits do modelo da moto aparecem primeiro).
+- Agenda (`/agenda`): semana, marcar horário, confirmou/chegou/faltou, confirmação pronta no WhatsApp e atalho para abrir a OS.
+- Balcão (`/balcao`): busca de peça, carrinho, desconto, pagamento misto, baixa no estoque e entrada no caixa; dono cancela venda (devolve estoque e estorna).
+- Comissões (`/comissoes`): mão de obra das OS entregues por mecânico × percentual do usuário, com botão para lançar como conta a pagar.
+
+**Por quê**
+- Fase 3 do plano: controlar peças e equipe dentro do sistema.
 
 ### 17/12/2026 — Fase 2: financeiro completo
 

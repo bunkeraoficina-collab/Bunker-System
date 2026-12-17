@@ -14,7 +14,6 @@ export async function salvarProduto(_: Resultado, form: FormData): Promise<Resul
     descricao: texto(form, "descricao"),
     marca: texto(form, "marca"),
     preco_venda: numero(form, "preco_venda") ?? 0,
-    estoque_atual: numero(form, "estoque_atual") ?? 0,
     estoque_minimo: numero(form, "estoque_minimo") ?? 0,
     ativo: id ? marcado(form, "ativo") : true,
   };
@@ -26,12 +25,35 @@ export async function salvarProduto(_: Resultado, form: FormData): Promise<Resul
     return { erro: "Confira os valores numéricos." };
   }
 
+  const estoque = numero(form, "estoque_atual");
+  if (Number.isNaN(estoque)) return { erro: "Confira o estoque." };
+
   const supabase = await criarClienteServidor();
-  const { error } = id
-    ? await supabase.from("produtos").update(dados).eq("id", id)
-    : await supabase.from("produtos").insert(dados);
-  if (error) return { erro: erroDoBanco(error) };
+  let produtoId = id;
+  let anterior = 0;
+  if (id) {
+    const { data: atual } = await supabase.from("produtos").select("estoque_atual").eq("id", id).single();
+    anterior = Number(atual?.estoque_atual ?? 0);
+    const { error } = await supabase.from("produtos").update(dados).eq("id", id);
+    if (error) return { erro: erroDoBanco(error) };
+  } else {
+    const { data, error } = await supabase.from("produtos").insert(dados).select("id").single();
+    if (error) return { erro: erroDoBanco(error) };
+    produtoId = data.id;
+  }
+
+  // O saldo muda só por movimento de estoque, para ficar tudo no histórico.
+  if (estoque !== null && estoque !== anterior && usuario.perfil !== "mecanico") {
+    const { error } = await supabase.from("movimentos_estoque").insert({
+      produto_id: produtoId,
+      quantidade: estoque - anterior,
+      origem: "ajuste",
+      observacao: id ? "Ajuste pelo cadastro da peça" : "Estoque inicial",
+    });
+    if (error) return { erro: `Peça salva, mas o estoque não foi ajustado: ${erroDoBanco(error)}` };
+  }
   revalidatePath("/catalogo");
+  revalidatePath("/estoque");
   return { ok: id ? "Peça salva." : "Peça cadastrada." };
 }
 

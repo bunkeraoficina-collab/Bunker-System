@@ -183,3 +183,54 @@ export type Lancamento = {
   origem: string;
   criado_em: string;
 };
+
+export type MovimentoEstoque = {
+  id: string;
+  produto_id: string;
+  quantidade: number;
+  custo_unitario: number | null;
+  origem: "os" | "compra" | "ajuste" | "balcao";
+  os_id: string | null;
+  compra_id: string | null;
+  venda_id: string | null;
+  observacao: string | null;
+  criado_em: string;
+};
+
+export type Compra = {
+  id: string;
+  numero: number;
+  fornecedor_id: string | null;
+  numero_nota: string | null;
+  data: string;
+  situacao: "aberta" | "recebida" | "cancelada";
+  frete: number;
+  total: number;
+  recebida_em: string | null;
+  observacoes: string | null;
+  criado_em: string;
+};
+
+export type ItemCompra = { id: string; compra_id: string; produto_id: string; quantidade: number; custo_unitario: number };
+
+export type Kit = { id: string; nome: string; modelos: string | null; observacoes: string | null; ativo: boolean };
+export type ItemKit = { id: string; kit_id: string; tipo: "peca" | "servico"; produto_id: string | null; servico_id: string | null; quantidade: number };
+
+export type SituacaoAgendamento = "marcado" | "confirmado" | "chegou" | "faltou" | "cancelado";
+export type Agendamento = {
+  id: string;
+  inicio: string;
+  duracao_min: number;
+  cliente_id: string | null;
+  moto_id: string | null;
+  nome: string;
+  telefone: string | null;
+  moto_texto: string | null;
+  servico: string | null;
+  mecanico_id: string | null;
+  situacao: SituacaoAgendamento;
+  os_id: string | null;
+  observacoes: string | null;
+};
+
+export type Venda = { id: string; numero: number; cliente_id: string | null; desconto: number; total: number; situacao: "concluida" | "cancelada"; criado_em: string };

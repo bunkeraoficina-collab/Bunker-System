@@ -7,6 +7,13 @@ import { useState } from "react";
 import {
   BarChart3,
   Bike,
+  Boxes,
+  CalendarDays,
+  Factory,
+  ListChecks,
+  Percent,
+  ShoppingCart,
+  Truck,
   History,
   House,
   KanbanSquare,
@@ -39,6 +46,13 @@ const ICONES: Record<string, LucideIcon> = {
   shield: ShieldCheck,
   history: History,
   settings: Settings,
+  calendar: CalendarDays,
+  cart: ShoppingCart,
+  boxes: Boxes,
+  truck: Truck,
+  factory: Factory,
+  list: ListChecks,
+  percent: Percent,
 };
 
 type Props = {
