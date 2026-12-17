@@ -8,6 +8,7 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 - Cadastro é feito no notebook, sem fotos. Checklist de entrada e fotos na OS são **opcionais e desligados por padrão** (Configurações).
 - Supabase fica numa conta da própria oficina (organização "Bunker System", projeto `azjwmsqvfmjtxpxdagvd`, região us-east-2), separada das contas pessoais.
 - Visual segue o site da Bunker: fundo escuro, amarelo `#daab12`, fontes Big Shoulders Stencil, IBM Plex Sans e Share Tech Mono, logo do capacete com o símbolo de risco.
+- Modo offline (pedido em 17/12/2026): cadastros e OS funcionam sem internet, ficam guardados no navegador (IndexedDB) e sobem sozinhos quando a conexão volta. OS offline recebe número provisório; o definitivo vem do servidor. Conflito: vale a última alteração de cada campo, histórico guarda as duas. Login, link de aprovação, WhatsApp e financeiro exigem internet.
 - Perfis: dono, atendente, mecânico. Financeiro só para o dono.
 - Toda tabela nova recebe o gatilho de histórico (`registrar_alteracao`).
 
@@ -16,7 +17,7 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 | Fase | Conteúdo | Situação |
 |---|---|---|
 | 0 | Fundação: repositório, banco, hospedagem, login com perfis, histórico, layout com a marca | Em andamento |
-| 1 | Cadastros, OS com checklist opcional, quadro da oficina, Lista de OS, orçamento por PDF/WhatsApp/link, caixa do dia | A fazer |
+| 1 | Cadastros, OS com checklist opcional, modo offline com sincronização, quadro da oficina, Lista de OS, orçamento por PDF/WhatsApp/link, caixa do dia | A fazer |
 | 2 | Lançamentos, contas a pagar/receber, dashboard financeiro, importação da planilha do Excel | A fazer |
 | 3 | Estoque, compras, kits de revisão, comissões, agenda, PDV | A fazer |
 | 4 | Histórico da moto, lembretes, garantia, link de acompanhamento, pesquisa, DRE e relatórios | A fazer |
@@ -24,6 +25,14 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 | Virada | Importar dados do OficinaSystem | A fazer |
 
 ## Registro de alterações
+
+### 17/12/2026 — Modo offline entra no plano
+
+**O que mudou**
+- Planejamento ganhou a seção "Modo offline" e a fase 1 passou a incluir cadastros e OS funcionando sem internet, com envio automático quando a conexão volta.
+
+**Por quê**
+- Pedido da oficina: o sistema não pode parar de cadastrar OS quando a internet cai.
 
 ### 16/12/2026 — Banco da fase 0 criado no Supabase
 
