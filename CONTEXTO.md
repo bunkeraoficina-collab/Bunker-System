@@ -17,7 +17,7 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 | Fase | Conteúdo | Situação |
 |---|---|---|
 | 0 | Fundação: repositório, banco, hospedagem (Cloudflare), login com perfis, histórico, layout com a marca | Pronta; falta publicar na Cloudflare |
-| 1 | Cadastros, OS com checklist opcional, modo offline com sincronização, app para PC (Tauri), quadro da oficina, Lista de OS, orçamento por PDF/WhatsApp/link, caixa do dia | Em andamento: cadastros, OS, quadro, Lista de OS, WhatsApp e caixa do dia prontos |
+| 1 | Cadastros, OS com checklist opcional, modo offline com sincronização, app para PC (Tauri), quadro da oficina, Lista de OS, orçamento por PDF/WhatsApp/link, caixa do dia | Em andamento: cadastros, OS, quadro, Lista de OS, WhatsApp, caixa do dia, impressão/PDF, link de aprovação e checklist opcional prontos |
 | 2 | Lançamentos, contas a pagar/receber, dashboard financeiro, importação da planilha do Excel | A fazer |
 | 3 | Estoque, compras, kits de revisão, comissões, agenda, PDV | A fazer |
 | 4 | Histórico da moto, lembretes, garantia, link de acompanhamento, pesquisa, DRE e relatórios | A fazer |
@@ -25,6 +25,18 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 | Virada | Importar dados do OficinaSystem | A fazer |
 
 ## Registro de alterações
+
+### 17/12/2026 — Fase 1 (parte 3): impressão da OS, link de aprovação e checklist de entrada
+
+**O que mudou**
+- Migrações `20261217000003_aprovacao_checklist.sql` e `20261217000004_config_impressao.sql` (já aplicadas): a OS ganhou `token_publico`, `checklist`, `resposta_cliente`, `respondido_em` e `respondido_por`. Funções públicas `os_publica(token)` e `responder_os_publica(token, recusados, nome)` (SECURITY DEFINER, mostram só o primeiro nome do cliente). Novas configurações: `checklist_itens`, `dados_oficina`, `termos_os`.
+- Página pública `/o/<token>` (sem login): o cliente vê o orçamento no celular, desmarca o que não quer, escreve o nome e aprova. A OS vai sozinha para "aprovada" e os itens desmarcados viram "recusado". Só dá para responder uma vez.
+- Na OS: botões "Imprimir / PDF" (folha em `/imprimir/os/<id>` com dados da oficina, itens, checklist e assinaturas) e "Copiar link de aprovação"; a mensagem do WhatsApp já leva o link; aviso quando o cliente respondeu.
+- Checklist de entrada: só aparece se ligado em Configurações (desligado por padrão) ou se a OS já tiver um. OK / Avaria / N/A por item, combustível e observação. Itens editáveis em Configurações.
+- Configurações: dados da oficina e texto de garantia que saem na impressão, e itens do checklist.
+
+**Por quê**
+- Parte da fase 1 do plano: orçamento por PDF, WhatsApp e link, e checklist opcional (a oficina não usa hoje, então fica desligado). Fotos na OS ficaram para depois (precisam de armazenamento de arquivos).
 
 ### 17/12/2026 — Fase 1 (parte 2): caixa do dia e recebimento das OS
 

@@ -117,3 +117,18 @@ export async function removerItem(_: Resultado, form: FormData): Promise<Resulta
   revalidarOS(osId);
   return {};
 }
+
+export async function salvarChecklist(_: Resultado, form: FormData): Promise<Resultado> {
+  await usuarioAtual();
+  const id = texto(form, "id")!;
+  const itens: Record<string, string> = {};
+  for (const [k, v] of form.entries()) {
+    if (k.startsWith("item:") && (v === "ok" || v === "avaria" || v === "na")) itens[k.slice(5)] = v;
+  }
+  const checklist = { itens, combustivel: texto(form, "combustivel") ?? undefined, observacao: texto(form, "observacao_checklist") ?? undefined };
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.from("ordens_servico").update({ checklist }).eq("id", id);
+  if (error) return { erro: erroDoBanco(error) };
+  revalidarOS(id);
+  return { ok: "Checklist salvo." };
+}

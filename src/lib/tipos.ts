@@ -100,6 +100,18 @@ export type OrdemServico = {
   desconto: number;
   total_bruto: number;
   total_liquido: number;
+  token_publico: string;
+  checklist: Checklist | null;
+  resposta_cliente: "aprovou" | "recusou" | null;
+  respondido_em: string | null;
+  respondido_por: string | null;
+};
+
+/** Checklist de entrada: estado de cada item, combustível e observação. */
+export type Checklist = {
+  itens: Record<string, "ok" | "avaria" | "na">;
+  combustivel?: string;
+  observacao?: string;
 };
 
 export type ItemOS = {

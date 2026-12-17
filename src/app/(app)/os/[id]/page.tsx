@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Check, MessageCircle, Trash2, X } from "lucide-react";
+import { ArrowLeft, Check, MessageCircle, Printer, Trash2, X } from "lucide-react";
+import { BotaoCopiar } from "@/components/botao-copiar";
 import { BotaoAcao } from "@/components/botao-acao";
 import { AreaTexto, Campo, FormAcao } from "@/components/form-acao";
 import { FormRecebimento } from "@/components/form-recebimento";
 import { CamposItemNovo } from "@/components/item-novo";
+import { ESTADOS_CHECKLIST, itensDoChecklist, NIVEIS_COMBUSTIVEL } from "@/lib/checklist";
 import { FORMAS } from "@/lib/dinheiro";
+import { enderecoSite } from "@/lib/endereco";
 import { SeloSituacao } from "@/components/selo-situacao";
 import { listarMecanicos } from "@/lib/equipe";
 import { data, dataHora, diasDesde, moeda, numeroCampo, ORDEM_SITUACOES, placa, SITUACOES } from "@/lib/formato";
@@ -15,7 +18,7 @@ import { criarClienteServidor } from "@/lib/supabase/server";
 import type { Cliente, Conta, ItemOS, Lancamento, Moto, OrdemServico } from "@/lib/tipos";
 import { linkWhatsApp } from "@/lib/whatsapp";
 import { estornarRecebimento, receberOS } from "../../caixa/actions";
-import { adicionarItem, alternarItem, mudarSituacao, removerItem, salvarOS } from "../actions";
+import { adicionarItem, alternarItem, mudarSituacao, removerItem, salvarChecklist, salvarOS } from "../actions";
 
 export async function generateMetadata({ params }: PageProps<"/os/[id]">): Promise<Metadata> {
   const { id } = await params;
@@ -33,7 +36,7 @@ export default async function PaginaOS({ params }: PageProps<"/os/[id]">) {
   const { data: os } = await supabase.from("ordens_servico").select("*").eq("id", id).maybeSingle<OrdemServico>();
   if (!os) notFound();
 
-  const [{ data: cliente }, { data: moto }, { data: itens }, { data: pecas }, { data: servicos }, mecanicos, { data: pagos }, { data: contas }] =
+  const [{ data: cliente }, { data: moto }, { data: itens }, { data: pecas }, { data: servicos }, mecanicos, { data: pagos }, { data: contas }, { data: cfg }, site] =
     await Promise.all([
       supabase.from("clientes").select("*").eq("id", os.cliente_id).single<Cliente>(),
       supabase.from("motos").select("*").eq("id", os.moto_id).single<Moto>(),
@@ -45,7 +48,13 @@ export default async function PaginaOS({ params }: PageProps<"/os/[id]">) {
         ? supabase.from("lancamentos").select("*").eq("os_id", id).eq("tipo", "entrada").order("criado_em")
         : Promise.resolve({ data: [] }),
       balcao ? supabase.from("contas").select("*").eq("ativo", true).order("nome") : Promise.resolve({ data: [] }),
+      supabase.from("configuracoes").select("chave, valor").in("chave", ["checklist_entrada_ativo", "checklist_itens"]),
+      enderecoSite(),
     ]);
+  const conf = Object.fromEntries((cfg ?? []).map((c) => [c.chave, c.valor]));
+  const mostrarChecklist = conf.checklist_entrada_ativo === true || Boolean(os.checklist);
+  const itensChecklist = itensDoChecklist(conf.checklist_itens);
+  const linkAprovacao = `${site}/o/${os.token_publico}`;
   const recebimentos = (pagos ?? []) as Lancamento[];
   const recebido = recebimentos.reduce((s, l) => s + Number(l.valor), 0);
   const falta = Math.max(Number(os.total_liquido) - recebido, 0);
@@ -61,6 +70,8 @@ export default async function PaginaOS({ params }: PageProps<"/os/[id]">) {
     ...aprovados.map((i) => `• ${i.descricao}${Number(i.quantidade) !== 1 ? ` (${numeroCampo(i.quantidade)}x)` : ""}: ${moeda(i.quantidade * i.valor_unitario)}`),
     ...(Number(os.desconto) > 0 ? [`Desconto: -${moeda(os.desconto)}`] : []),
     `*Total: ${moeda(os.total_liquido)}*`,
+    "",
+    `Para aprovar (pode desmarcar o que não quiser): ${linkAprovacao}`,
   ].join("\n");
   const whatsapp = linkWhatsApp(cliente?.telefone, mensagem);
 
@@ -88,6 +99,20 @@ export default async function PaginaOS({ params }: PageProps<"/os/[id]">) {
         {os.previsao && <span className="text-apagado">Previsão {data(os.previsao)}</span>}
         {os.finalizada_em && <span className="text-apagado">Entregue em {dataHora(os.finalizada_em)}</span>}
       </div>
+
+      <div className="mt-4 flex flex-wrap gap-2">
+        <a href={`/imprimir/os/${os.id}`} target="_blank" rel="noreferrer" className="botao-secundario">
+          <Printer size={16} aria-hidden /> Imprimir / PDF
+        </a>
+        <BotaoCopiar valor={linkAprovacao} texto="Copiar link de aprovação" />
+      </div>
+
+      {os.resposta_cliente && (
+        <p className={`mt-4 rounded-md px-4 py-3 text-sm ${os.resposta_cliente === "aprovou" ? "bg-verde/15 text-verde" : "bg-ferrugem/15 text-ferrugem"}`}>
+          Cliente {os.resposta_cliente === "aprovou" ? "aprovou" : "recusou"} o orçamento pelo link em {dataHora(os.respondido_em)}
+          {os.respondido_por && ` (assinou como ${os.respondido_por})`}.
+        </p>
+      )}
 
       {/* Situação */}
       <section className="cartao mt-6 p-4">
@@ -206,6 +231,40 @@ export default async function PaginaOS({ params }: PageProps<"/os/[id]">) {
           </div>
         </details>
       </section>
+
+      {/* Checklist de entrada (opcional, ligado em Configurações) */}
+      {mostrarChecklist && (
+        <details className="cartao mt-8" open={!os.checklist}>
+          <summary className="cursor-pointer p-4 font-display text-xl font-bold uppercase tracking-wide text-papel">Checklist de entrada</summary>
+          <FormAcao acao={salvarChecklist} className="grid gap-3 border-t border-borda p-4 sm:grid-cols-2" botao="Salvar checklist">
+            <input type="hidden" name="id" value={os.id} />
+            {itensChecklist.map((nome) => (
+              <fieldset key={nome} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-borda px-3 py-2">
+                <legend className="sr-only">{nome}</legend>
+                <span className="text-sm text-papel">{nome}</span>
+                <span className="flex gap-1">
+                  {(Object.keys(ESTADOS_CHECKLIST) as (keyof typeof ESTADOS_CHECKLIST)[]).map((e) => (
+                    <label key={e} className="cursor-pointer">
+                      <input type="radio" name={`item:${nome}`} value={e} defaultChecked={os.checklist?.itens?.[nome] === e} className="peer sr-only" />
+                      <span className={`block rounded px-2 py-1 text-xs bg-parede text-apagado ${e === "avaria" ? "peer-checked:bg-ferrugem peer-checked:text-papel" : "peer-checked:bg-verde peer-checked:text-fundo"}`}>
+                        {ESTADOS_CHECKLIST[e]}
+                      </span>
+                    </label>
+                  ))}
+                </span>
+              </fieldset>
+            ))}
+            <div>
+              <label className="rotulo" htmlFor="combustivel">Combustível</label>
+              <select id="combustivel" name="combustivel" className="campo" defaultValue={os.checklist?.combustivel ?? ""}>
+                <option value="">—</option>
+                {NIVEIS_COMBUSTIVEL.map((n) => <option key={n} value={n}>{n}</option>)}
+              </select>
+            </div>
+            <Campo rotulo="Observação do checklist" name="observacao_checklist" defaultValue={os.checklist?.observacao ?? ""} />
+          </FormAcao>
+        </details>
+      )}
 
       {/* Recebimento */}
       {balcao && os.situacao !== "cancelada" && (

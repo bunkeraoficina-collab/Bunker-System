@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { itensDoChecklist } from "@/lib/checklist";
 import { exigirDono } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import { FormularioConfiguracoes } from "./formulario";
@@ -21,6 +22,9 @@ export default async function PaginaConfiguracoes() {
         nomeOficina={String(cfg.nome_oficina ?? "Bunker")}
         checklistAtivo={cfg.checklist_entrada_ativo === true}
         fotosAtivo={cfg.fotos_os_ativo === true}
+        dadosOficina={typeof cfg.dados_oficina === "string" ? cfg.dados_oficina : ""}
+        termosOS={typeof cfg.termos_os === "string" ? cfg.termos_os : ""}
+        itensChecklist={itensDoChecklist(cfg.checklist_itens)}
       />
     </div>
   );

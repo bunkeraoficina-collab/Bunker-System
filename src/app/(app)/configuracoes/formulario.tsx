@@ -7,6 +7,9 @@ type Props = {
   nomeOficina: string;
   checklistAtivo: boolean;
   fotosAtivo: boolean;
+  dadosOficina: string;
+  termosOS: string;
+  itensChecklist: string[];
 };
 
 function Chave({ nome, titulo, texto, ligado }: { nome: string; titulo: string; texto: string; ligado: boolean }) {
@@ -21,7 +24,7 @@ function Chave({ nome, titulo, texto, ligado }: { nome: string; titulo: string; 
   );
 }
 
-export function FormularioConfiguracoes({ nomeOficina, checklistAtivo, fotosAtivo }: Props) {
+export function FormularioConfiguracoes({ nomeOficina, checklistAtivo, fotosAtivo, dadosOficina, termosOS, itensChecklist }: Props) {
   const [r, acao, salvando] = useActionState<Resultado, FormData>(salvarConfiguracoes, {});
 
   return (
@@ -31,16 +34,29 @@ export function FormularioConfiguracoes({ nomeOficina, checklistAtivo, fotosAtiv
         <input id="nome_oficina" name="nome_oficina" defaultValue={nomeOficina} required className="campo" />
       </div>
 
+      <div>
+        <label className="rotulo" htmlFor="dados_oficina">Dados no topo da OS impressa</label>
+        <textarea id="dados_oficina" name="dados_oficina" rows={3} defaultValue={dadosOficina} className="campo" placeholder="Endereço · telefone · CNPJ" />
+      </div>
+      <div>
+        <label className="rotulo" htmlFor="termos_os">Texto de garantia no rodapé da OS</label>
+        <textarea id="termos_os" name="termos_os" rows={2} defaultValue={termosOS} className="campo" />
+      </div>
+
       <Chave
         nome="checklist_entrada_ativo"
         titulo="Checklist de entrada na OS"
         texto="Ao abrir uma OS, mostra campos para marcar km, combustível, avarias e itens deixados na moto. Opcional: deixe desligado se não usam."
         ligado={checklistAtivo}
       />
+      <div>
+        <label className="rotulo" htmlFor="checklist_itens">Itens do checklist (um por linha)</label>
+        <textarea id="checklist_itens" name="checklist_itens" rows={6} defaultValue={itensChecklist.join("\n")} className="campo" />
+      </div>
       <Chave
         nome="fotos_os_ativo"
         titulo="Fotos na OS"
-        texto="Permite anexar fotos da moto na OS. Nunca é obrigatório."
+        texto="Permite anexar fotos da moto na OS. Nunca é obrigatório. (Chega numa próxima etapa.)"
         ligado={fotosAtivo}
       />
 
