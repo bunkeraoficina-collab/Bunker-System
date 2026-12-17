@@ -6,7 +6,15 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
   BarChart3,
+  Bell,
   Bike,
+  Boxes,
+  CalendarDays,
+  Factory,
+  ListChecks,
+  Percent,
+  ShoppingCart,
+  Truck,
   History,
   House,
   KanbanSquare,
@@ -24,6 +32,7 @@ import {
 } from "lucide-react";
 import type { GrupoMenu } from "@/lib/menu";
 import { sair } from "@/app/login/actions";
+import { ModoOffline } from "@/components/offline/modo-offline";
 
 const ICONES: Record<string, LucideIcon> = {
   home: House,
@@ -38,6 +47,14 @@ const ICONES: Record<string, LucideIcon> = {
   shield: ShieldCheck,
   history: History,
   settings: Settings,
+  calendar: CalendarDays,
+  cart: ShoppingCart,
+  boxes: Boxes,
+  truck: Truck,
+  factory: Factory,
+  list: ListChecks,
+  percent: Percent,
+  bell: Bell,
 };
 
 type Props = {
@@ -174,6 +191,7 @@ export function Casca({ menu, nome, perfil, children }: Props) {
       )}
 
       <main className="min-w-0 flex-1 px-4 py-6 sm:px-8 lg:py-8">{children}</main>
+      <ModoOffline />
     </div>
   );
 }

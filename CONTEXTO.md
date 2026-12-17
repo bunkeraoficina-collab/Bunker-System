@@ -16,15 +16,121 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 
 | Fase | Conteúdo | Situação |
 |---|---|---|
-| 0 | Fundação: repositório, banco, hospedagem, login com perfis, histórico, layout com a marca | Em andamento |
-| 1 | Cadastros, OS com checklist opcional, modo offline com sincronização, app para PC (Tauri), quadro da oficina, Lista de OS, orçamento por PDF/WhatsApp/link, caixa do dia | A fazer |
-| 2 | Lançamentos, contas a pagar/receber, dashboard financeiro, importação da planilha do Excel | A fazer |
-| 3 | Estoque, compras, kits de revisão, comissões, agenda, PDV | A fazer |
-| 4 | Histórico da moto, lembretes, garantia, link de acompanhamento, pesquisa, DRE e relatórios | A fazer |
-| 5 | Notas fiscais via emissor | A fazer |
+| 0 | Fundação: repositório, banco, hospedagem (Cloudflare), login com perfis, histórico, layout com a marca | Pronta; falta publicar na Cloudflare |
+| 1 | Cadastros, OS com checklist opcional, modo offline com sincronização, app para PC (Tauri), quadro da oficina, Lista de OS, orçamento por PDF/WhatsApp/link, caixa do dia | Pronta no código; falta publicar e testar com login de verdade |
+| 2 | Lançamentos, contas a pagar/receber, dashboard financeiro, importação da planilha do Excel | Pronta no código; falta a planilha real para importar |
+| 3 | Estoque, compras, kits de revisão, comissões, agenda, PDV | Pronta no código; migração esperando aplicar no Supabase |
+| 4 | Histórico da moto, lembretes, garantia, link de acompanhamento, pesquisa, DRE e relatórios | Pronta no código; migração esperando aplicar no Supabase |
+| 5 | Notas fiscais via emissor | Estrutura pronta (registro manual); falta o contador definir regime e emissor |
 | Virada | Importar dados do OficinaSystem | A fazer |
 
 ## Registro de alterações
+
+### 17/12/2026 — Fase 5 (estrutura): notas fiscais
+
+**O que mudou**
+- Migração `20261217000009_fiscal.sql` (testada em PGlite; aplicar depois da fase 4): tabela `notas_fiscais` (NFS-e, NF-e, NFC-e; ligada à OS, venda ou cliente; número, série, chave, valor, links do PDF/XML só https, situação) e configuração `fiscal` (provedor "manual", ambiente homologação).
+- Tela `/fiscal` (dono e atendente): registrar nota emitida fora do sistema, cancelar, filtros, e configuração do emissor (só dono).
+- `src/lib/fiscal/emissor.ts`: interface única para o emissor (Focus NFe, NFE.io, PlugNotas ou outro), para trocar o modo manual pela emissão automática sem mexer nas telas.
+- Menu: "Notas fiscais".
+
+**Por quê**
+- A emissão automática depende do regime tributário e do emissor que o contador escolher. Até lá, a oficina já registra as notas no sistema e o resto fica pronto para ligar o emissor.
+
+### 17/12/2026 — Fase 4: cliente e relatórios
+
+**O que mudou**
+- Migração `20261217000008_cliente_relatorios.sql` (testada em PGlite; aplicar depois da fase 3): garantia na OS (`garantia_dias`, `garantia_de` para retorno), `lembretes`, `avaliacoes`, configurações `garantia_dias_padrao` (90) e `revisao_meses` (6). Ao entregar a OS, grava a garantia e cria o lembrete da próxima revisão. `os_publica` passa a mandar garantia e se já avaliou; nova função pública `avaliar_os_publica`.
+- Link do cliente (`/o/<token>`) virou acompanhamento: barra de etapas (orçamento → aprovado → na oficina → pronta → entregue), aviso de moto pronta, garantia e pesquisa de 0 a 10 com comentário depois da entrega.
+- Histórico da moto (`/motos/<id>`): todas as OS, peças e serviços, km, total gasto, garantias ativas e próxima revisão.
+- Lembretes (`/lembretes`): revisões vencendo com mensagem pronta no WhatsApp, marcar enviado ou descartar, lembrete manual.
+- Na OS: garantia até quando, "Avisar que está pronta" no WhatsApp (com o link de acompanhamento) e "Retorno em garantia".
+- Relatórios (`/relatorios`, só dono): DRE mês a mês do ano (regime de caixa, custo das peças vendidas no lugar das compras), e ranking do período: serviços e peças que mais faturam, melhores clientes, modelos mais atendidos, tempo médio na oficina, NPS e comentários.
+- Tela inicial virou o resumo do dia: motos dentro, esperando aprovação/peça, prontas, agenda de hoje e pendências (lembretes, estoque baixo, contas vencendo).
+- Configurações: dias de garantia e meses para o lembrete de revisão.
+
+**Por quê**
+- Fase 4 do plano: fidelizar o cliente e dar ao dono os números do negócio.
+
+### 17/12/2026 — Fase 3: estoque, compras, kits, agenda, balcão e comissões
+
+**O que mudou**
+- Migração `20261217000007_estoque_equipe.sql` (testada em PGlite; aplicar no Supabase depende de confirmação no painel): `movimentos_estoque` (todo movimento atualiza o saldo da peça), `compras` e `itens_compra`, `kits` e `itens_kit`, `agendamentos`, `vendas` e `itens_venda`, e `lancamentos.venda_id`. Funções: baixa das peças quando a OS é entregue (e devolução se sair de "entregue"), `receber_compra` (entra no estoque, atualiza o custo, cria conta a pagar parcelada), `finalizar_venda` e `cancelar_venda` (balcão). Tudo com RLS e histórico.
+- Estoque (`/estoque`): saldo, abaixo do mínimo, valor em estoque (dono), ajuste por contagem/entrada/perda e últimos movimentos. O cadastro da peça agora ajusta o estoque por movimento (fica no histórico) em vez de sobrescrever o número.
+- Fornecedores (`/fornecedores`) e Compras (`/compras`): pedido com itens e frete; "Receber compra" com vencimento, parcelas e forma.
+- Kits de revisão (`/kits`): peças e serviços por modelo; na OS, "Aplicar kit" (os kits do modelo da moto aparecem primeiro).
+- Agenda (`/agenda`): semana, marcar horário, confirmou/chegou/faltou, confirmação pronta no WhatsApp e atalho para abrir a OS.
+- Balcão (`/balcao`): busca de peça, carrinho, desconto, pagamento misto, baixa no estoque e entrada no caixa; dono cancela venda (devolve estoque e estorna).
+- Comissões (`/comissoes`): mão de obra das OS entregues por mecânico × percentual do usuário, com botão para lançar como conta a pagar.
+
+**Por quê**
+- Fase 3 do plano: controlar peças e equipe dentro do sistema.
+
+### 17/12/2026 — Fase 2: financeiro completo
+
+**O que mudou**
+- Migrações `20261217000005_visoes_financeiro.sql` (visões `saldo_contas` e `resumo_mensal`, com RLS de quem consulta) e `20261217000006_importacao.sql` (coluna `importacao_id` em lançamentos), já aplicadas.
+- Contas a pagar e receber (`/lancamentos`): filtros por vencimento, tipo, situação (aberto, atrasado, pago), categoria e busca; resumo recebido/a receber/pago/a pagar; dar baixa ou reabrir com um clique; editar e apagar; novo lançamento com parcelamento mensal (centavos divididos sem sobra); exportação para Excel (CSV com `;`, vírgula decimal e acentos certos).
+- Fixos do mês: cadastro de contas que se repetem (dia do vencimento, categoria, conta) e botão "Gerar contas do mês" que não duplica.
+- Dashboard financeiro (`/financeiro`, só o dono): período com atalhos (este mês, mês passado, este ano); entrou, saiu, resultado e margem; ticket médio por OS; a receber, a pagar e atrasados; gráfico de 12 meses entradas x saídas (com dica no mouse e tabela); para onde foi o dinheiro (por categoria), de onde veio, como os clientes pagaram, saldo por conta e o que vence nos próximos 7 dias.
+- Importar planilha (`/financeiro/importar`): lê .xlsx (todas as abas) e .csv; acha o cabeçalho e sugere as colunas; aceita datas BR, do Excel e ISO, valores "R$ 1.234,56", negativos e entre parênteses; entrada/saída por coluna, pelo sinal ou fixo; cria as categorias que faltam; mostra prévia e linhas puladas antes de gravar; cada importação pode ser desfeita.
+- Contas e categorias (`/financeiro/cadastros`): criar e editar contas (saldo inicial e formas que caem nela) e categorias.
+
+**Por quê**
+- Fase 2 do plano: trocar a planilha do Excel por um painel dentro do sistema. A importação ficou genérica porque a planilha ainda não chegou; quando chegar, é só escolher as colunas.
+
+### 17/12/2026 — Fase 1 (parte 4): modo offline e app para PC
+
+**O que mudou**
+- Service worker (`public/sw.js`): guarda os arquivos do app e a última versão de cada tela visitada; sem internet, as telas abrem com o que foi visto por último. Não guarda dados do Supabase nem envia formulários. Na tela de login as telas guardadas são apagadas.
+- OS sem internet: aviso fixo no canto ("Sem internet", "N OS esperando envio") e botão "Nova OS", que abre um formulário que funciona offline. Dá para escolher cliente e moto de uma cópia guardada no aparelho (atualizada a cada 5 min com internet) ou cadastrar novos. A OS fica no banco local do navegador (IndexedDB) com número provisório P-1, P-2...
+- Envio automático quando a internet volta (e ao abrir o sistema): acha o cliente pelo telefone ou cria, acha a moto pela placa ou cria, e cria a OS com a data/hora em que foi aberta. Guarda o progresso de cada passo, então não duplica se cair no meio. Erros (ex.: placa de outro cliente) ficam na lista para corrigir ou descartar.
+- Formulários comuns, sem internet, mostram o aviso para usar "Nova OS" em vez de quebrar.
+- App para Windows em `app-pc/` (Tauri 2): janela própria que abre o sistema publicado, com o mesmo modo offline. Instalador gerado pelo GitHub Actions ("App para PC", informando o endereço do site). Instruções em `app-pc/LEIAME.md`.
+
+**Por quê**
+- Pedidos de 17/12/2026: cadastrar OS sem internet e mandar sozinho quando a conexão voltar; e ter app nativo para PC com os mesmos dados e funções do site. Peças/serviços e recebimento continuam precisando de internet (dependem de preço, estoque e caixa atualizados).
+
+### 17/12/2026 — Fase 1 (parte 3): impressão da OS, link de aprovação e checklist de entrada
+
+**O que mudou**
+- Migrações `20261217000003_aprovacao_checklist.sql` e `20261217000004_config_impressao.sql` (já aplicadas): a OS ganhou `token_publico`, `checklist`, `resposta_cliente`, `respondido_em` e `respondido_por`. Funções públicas `os_publica(token)` e `responder_os_publica(token, recusados, nome)` (SECURITY DEFINER, mostram só o primeiro nome do cliente). Novas configurações: `checklist_itens`, `dados_oficina`, `termos_os`.
+- Página pública `/o/<token>` (sem login): o cliente vê o orçamento no celular, desmarca o que não quer, escreve o nome e aprova. A OS vai sozinha para "aprovada" e os itens desmarcados viram "recusado". Só dá para responder uma vez.
+- Na OS: botões "Imprimir / PDF" (folha em `/imprimir/os/<id>` com dados da oficina, itens, checklist e assinaturas) e "Copiar link de aprovação"; a mensagem do WhatsApp já leva o link; aviso quando o cliente respondeu.
+- Checklist de entrada: só aparece se ligado em Configurações (desligado por padrão) ou se a OS já tiver um. OK / Avaria / N/A por item, combustível e observação. Itens editáveis em Configurações.
+- Configurações: dados da oficina e texto de garantia que saem na impressão, e itens do checklist.
+
+**Por quê**
+- Parte da fase 1 do plano: orçamento por PDF, WhatsApp e link, e checklist opcional (a oficina não usa hoje, então fica desligado). Fotos na OS ficaram para depois (precisam de armazenamento de arquivos).
+
+### 17/12/2026 — Fase 1 (parte 2): caixa do dia e recebimento das OS
+
+**O que mudou**
+- Migração `20261217000002_financeiro.sql` (já aplicada no Supabase): `contas` (Caixa físico, Conta bancária, Maquininha), `categorias` de entrada e saída, `fornecedores`, `caixas` (só um aberto por vez), `lancamentos_fixos`, `lancamentos` e a visão `os_recebido`. Função `gerar_lancamentos_fixos(mês)` para a fase 2. RLS: financeiro só o dono; atendente vê e lança só o que é de OS ou do caixa.
+- Tela Caixa: abrir com o troco, entradas e saídas de dinheiro (sangria, suprimento, despesa da gaveta), resumo por forma, e fechar contando a gaveta contra o valor esperado.
+- Na OS: seção Recebimento (só dono e atendente), com pagamento em partes e em várias formas, conta escolhida sozinha pela forma, parcelas no crédito e estorno pelo dono. Dinheiro só entra com o caixa aberto.
+
+**Por quê**
+- Fechar o ciclo da OS (orçamento → serviço → entrega → pagamento) e já deixar as tabelas do financeiro prontas para o dashboard da fase 2.
+
+### 17/12/2026 — Fase 1 (parte 1): cadastros, OS e quadro da oficina
+
+**O que mudou**
+- Migração `20261217000001_cadastros_os.sql` (já aplicada no Supabase): `clientes`, `motos` (placa única, gravada sem traço e em maiúsculas), `produtos`, `servicos`, `ordens_servico` (número sequencial, 8 situações) e `itens_os` (peça/serviço, aprovado/recusado). Todas com RLS (equipe ativa vê, cria e altera; só o dono apaga) e histórico de alterações.
+- O banco calcula sozinho os totais da OS (só itens aprovados, menos desconto), a data de entrega e o km atual da moto, e impede OS com moto de outro cliente.
+- Telas: Clientes (busca por nome, telefone, CPF ou placa; motos e histórico de OS do cliente), Motos, Peças e serviços (custo só aparece para o dono), Nova OS em dois passos (cliente → moto e entrada), OS (situação, itens do catálogo ou avulsos, aprovou/recusou por item, desconto, orçamento pronto no WhatsApp), Lista de OS com filtros e Quadro da oficina (colunas por situação, contadores dentro/prontas/fora, botão para avançar a etapa, filtro por mecânico).
+- Situações da OS: orçamento, aguardando aprovação, aprovada, em execução, aguardando peça, pronta, entregue, cancelada.
+
+**Por quê**
+- Prioridade da oficina: ver as OS organizadas e saber o que está dentro e fora. Ainda faltam na fase 1: checklist de entrada opcional, PDF e link de aprovação, caixa do dia, modo offline e o app para PC.
+
+### 17/12/2026 — Hospedagem na Cloudflare em vez da Vercel
+
+**O que mudou**
+- Adaptador `@opennextjs/cloudflare` e `wrangler` instalados; `wrangler.jsonc`, `open-next.config.ts`, `public/_headers` e scripts `preview`/`deploy`. README com o passo a passo da Cloudflare.
+
+**Por quê**
+- O plano grátis da Vercel não permite uso comercial e o Pro custa cerca de US$ 20 por mês. O GitHub Pages não roda sistema com login. A Cloudflare tem plano grátis com 100 mil acessos por dia e permite uso comercial.
 
 ### 17/12/2026 — Banco refeito em São Paulo
 

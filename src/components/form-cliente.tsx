@@ -1,0 +1,22 @@
+import { AreaTexto, Campo, FormAcao } from "@/components/form-acao";
+import { salvarCliente } from "@/app/(app)/clientes/actions";
+import type { Cliente } from "@/lib/tipos";
+
+export function FormCliente({ cliente, voltarPara }: { cliente?: Cliente; voltarPara?: string }) {
+  return (
+    <FormAcao
+      acao={salvarCliente}
+      className="cartao grid gap-4 p-5 sm:grid-cols-2"
+      botao={cliente ? "Salvar" : "Cadastrar cliente"}
+    >
+      {cliente && <input type="hidden" name="id" value={cliente.id} />}
+      {voltarPara && <input type="hidden" name="voltar_para" value={voltarPara} />}
+      <Campo rotulo="Nome *" name="nome" required defaultValue={cliente?.nome} className="sm:col-span-2" />
+      <Campo rotulo="Telefone / WhatsApp" name="telefone" type="tel" defaultValue={cliente?.telefone ?? ""} />
+      <Campo rotulo="CPF / CNPJ" name="cpf_cnpj" defaultValue={cliente?.cpf_cnpj ?? ""} />
+      <Campo rotulo="E-mail" name="email" type="email" defaultValue={cliente?.email ?? ""} />
+      <Campo rotulo="Endereço" name="endereco" defaultValue={cliente?.endereco ?? ""} />
+      <AreaTexto rotulo="Observações" name="observacoes" defaultValue={cliente?.observacoes ?? ""} className="sm:col-span-2" />
+    </FormAcao>
+  );
+}

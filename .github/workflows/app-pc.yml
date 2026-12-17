@@ -1,0 +1,36 @@
+# Gera o instalador do app para Windows (Tauri). Rode em Actions → "App para PC" → Run workflow.
+name: App para PC
+
+on:
+  workflow_dispatch:
+    inputs:
+      site_url:
+        description: "Endereço do sistema publicado (ex.: https://bunker-system.SEU-USUARIO.workers.dev)"
+        required: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: app-pc
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Endereço do site
+        env:
+          SITE_URL: ${{ inputs.site_url }}
+        run: node -e "const f='src-tauri/tauri.conf.json';const fs=require('fs');const c=JSON.parse(fs.readFileSync(f));c.app.windows[0].url=process.env.SITE_URL;fs.writeFileSync(f,JSON.stringify(c,null,2))"
+      - run: npm install
+      - name: Ícones a partir do logo
+        run: npx tauri icon ../public/logo.png
+      - run: npx tauri build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bunker-system-windows
+          path: |
+            app-pc/src-tauri/target/release/bundle/nsis/*.exe
+            app-pc/src-tauri/target/release/bundle/msi/*.msi

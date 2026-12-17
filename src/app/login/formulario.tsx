@@ -1,10 +1,18 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import { entrar, type EstadoLogin } from "./actions";
 
 export function FormularioLogin({ aviso }: { aviso?: string }) {
   const [estado, acao, enviando] = useActionState<EstadoLogin, FormData>(entrar, {});
+
+  // Na tela de login (inclusive depois de sair), apaga as telas guardadas para uso offline.
+  // As OS que ainda não foram enviadas continuam guardadas no banco local do navegador.
+  useEffect(() => {
+    if ("caches" in window) {
+      caches.keys().then((ks) => ks.filter((k) => k.startsWith("bunker-paginas")).forEach((k) => caches.delete(k)));
+    }
+  }, []);
 
   return (
     <form action={acao} className="space-y-4">

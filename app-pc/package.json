@@ -1,0 +1,13 @@
+{
+  "name": "bunker-system-pc",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "tauri": "tauri",
+    "icones": "tauri icon ../public/logo.png",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1"
+  }
+}
