@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
   BarChart3,
+  Bell,
   Bike,
   Boxes,
   CalendarDays,
@@ -53,6 +54,7 @@ const ICONES: Record<string, LucideIcon> = {
   factory: Factory,
   list: ListChecks,
   percent: Percent,
+  bell: Bell,
 };
 
 type Props = {

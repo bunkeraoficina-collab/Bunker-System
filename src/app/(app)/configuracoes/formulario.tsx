@@ -10,6 +10,8 @@ type Props = {
   dadosOficina: string;
   termosOS: string;
   itensChecklist: string[];
+  garantiaDias: number;
+  revisaoMeses: number;
 };
 
 function Chave({ nome, titulo, texto, ligado }: { nome: string; titulo: string; texto: string; ligado: boolean }) {
@@ -24,7 +26,7 @@ function Chave({ nome, titulo, texto, ligado }: { nome: string; titulo: string; 
   );
 }
 
-export function FormularioConfiguracoes({ nomeOficina, checklistAtivo, fotosAtivo, dadosOficina, termosOS, itensChecklist }: Props) {
+export function FormularioConfiguracoes({ nomeOficina, checklistAtivo, fotosAtivo, dadosOficina, termosOS, itensChecklist, garantiaDias, revisaoMeses }: Props) {
   const [r, acao, salvando] = useActionState<Resultado, FormData>(salvarConfiguracoes, {});
 
   return (
@@ -41,6 +43,17 @@ export function FormularioConfiguracoes({ nomeOficina, checklistAtivo, fotosAtiv
       <div>
         <label className="rotulo" htmlFor="termos_os">Texto de garantia no rodapé da OS</label>
         <textarea id="termos_os" name="termos_os" rows={2} defaultValue={termosOS} className="campo" />
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label className="rotulo" htmlFor="garantia_dias_padrao">Garantia dos serviços (dias)</label>
+          <input id="garantia_dias_padrao" name="garantia_dias_padrao" type="number" min={0} defaultValue={garantiaDias} className="campo" />
+        </div>
+        <div>
+          <label className="rotulo" htmlFor="revisao_meses">Lembrar da revisão depois de (meses, 0 desliga)</label>
+          <input id="revisao_meses" name="revisao_meses" type="number" min={0} defaultValue={revisaoMeses} className="campo" />
+        </div>
       </div>
 
       <Chave

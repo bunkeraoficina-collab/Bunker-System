@@ -69,6 +69,13 @@ export const MENU: GrupoMenu[] = [
         fase: 0,
         descricao: "Horários marcados, confirmação no WhatsApp e abertura da OS quando a moto chega.",
       },
+      {
+        rotulo: "Lembretes",
+        href: "/lembretes",
+        icone: "bell",
+        fase: 0,
+        descricao: "Revisões vencendo, com a mensagem pronta para o WhatsApp.",
+      },
     ],
   },
   {
@@ -139,6 +146,14 @@ export const MENU: GrupoMenu[] = [
         fase: 0,
         perfis: ["dono"],
         descricao: "Quanto cada mecânico fez no período e a comissão a pagar.",
+      },
+      {
+        rotulo: "Relatórios e DRE",
+        href: "/relatorios",
+        icone: "chart",
+        fase: 0,
+        perfis: ["dono"],
+        descricao: "DRE mês a mês, serviços e peças que mais saem, melhores clientes e avaliações.",
       },
     ],
   },

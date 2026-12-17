@@ -25,6 +25,8 @@ export default async function PaginaConfiguracoes() {
         dadosOficina={typeof cfg.dados_oficina === "string" ? cfg.dados_oficina : ""}
         termosOS={typeof cfg.termos_os === "string" ? cfg.termos_os : ""}
         itensChecklist={itensDoChecklist(cfg.checklist_itens)}
+        garantiaDias={typeof cfg.garantia_dias_padrao === "number" ? cfg.garantia_dias_padrao : 90}
+        revisaoMeses={typeof cfg.revisao_meses === "number" ? cfg.revisao_meses : 6}
       />
     </div>
   );

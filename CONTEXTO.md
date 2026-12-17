@@ -20,11 +20,26 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 | 1 | Cadastros, OS com checklist opcional, modo offline com sincronização, app para PC (Tauri), quadro da oficina, Lista de OS, orçamento por PDF/WhatsApp/link, caixa do dia | Pronta no código; falta publicar e testar com login de verdade |
 | 2 | Lançamentos, contas a pagar/receber, dashboard financeiro, importação da planilha do Excel | Pronta no código; falta a planilha real para importar |
 | 3 | Estoque, compras, kits de revisão, comissões, agenda, PDV | Pronta no código; migração esperando aplicar no Supabase |
-| 4 | Histórico da moto, lembretes, garantia, link de acompanhamento, pesquisa, DRE e relatórios | A fazer |
+| 4 | Histórico da moto, lembretes, garantia, link de acompanhamento, pesquisa, DRE e relatórios | Pronta no código; migração esperando aplicar no Supabase |
 | 5 | Notas fiscais via emissor | A fazer |
 | Virada | Importar dados do OficinaSystem | A fazer |
 
 ## Registro de alterações
+
+### 17/12/2026 — Fase 4: cliente e relatórios
+
+**O que mudou**
+- Migração `20261217000008_cliente_relatorios.sql` (testada em PGlite; aplicar depois da fase 3): garantia na OS (`garantia_dias`, `garantia_de` para retorno), `lembretes`, `avaliacoes`, configurações `garantia_dias_padrao` (90) e `revisao_meses` (6). Ao entregar a OS, grava a garantia e cria o lembrete da próxima revisão. `os_publica` passa a mandar garantia e se já avaliou; nova função pública `avaliar_os_publica`.
+- Link do cliente (`/o/<token>`) virou acompanhamento: barra de etapas (orçamento → aprovado → na oficina → pronta → entregue), aviso de moto pronta, garantia e pesquisa de 0 a 10 com comentário depois da entrega.
+- Histórico da moto (`/motos/<id>`): todas as OS, peças e serviços, km, total gasto, garantias ativas e próxima revisão.
+- Lembretes (`/lembretes`): revisões vencendo com mensagem pronta no WhatsApp, marcar enviado ou descartar, lembrete manual.
+- Na OS: garantia até quando, "Avisar que está pronta" no WhatsApp (com o link de acompanhamento) e "Retorno em garantia".
+- Relatórios (`/relatorios`, só dono): DRE mês a mês do ano (regime de caixa, custo das peças vendidas no lugar das compras), e ranking do período: serviços e peças que mais faturam, melhores clientes, modelos mais atendidos, tempo médio na oficina, NPS e comentários.
+- Tela inicial virou o resumo do dia: motos dentro, esperando aprovação/peça, prontas, agenda de hoje e pendências (lembretes, estoque baixo, contas vencendo).
+- Configurações: dias de garantia e meses para o lembrete de revisão.
+
+**Por quê**
+- Fase 4 do plano: fidelizar o cliente e dar ao dono os números do negócio.
 
 ### 17/12/2026 — Fase 3: estoque, compras, kits, agenda, balcão e comissões
 

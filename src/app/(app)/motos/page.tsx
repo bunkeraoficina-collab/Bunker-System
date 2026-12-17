@@ -53,7 +53,7 @@ export default async function PaginaMotos({ searchParams }: PageProps<"/motos">)
         <ul className="mt-4 divide-y divide-borda overflow-hidden rounded-lg border border-borda bg-painel">
           {motos.map((m) => (
             <li key={m.id}>
-              <Link href={`/clientes/${m.cliente_id}`} className="flex flex-wrap items-center gap-3 px-4 py-3 hover:bg-parede">
+              <Link href={`/motos/${m.id}`} className="flex flex-wrap items-center gap-3 px-4 py-3 hover:bg-parede">
                 <span className="rounded bg-amarelo px-2 py-0.5 font-mono font-bold text-fundo">{placa(m.placa)}</span>
                 <span className="text-papel">{[m.marca, m.modelo, m.ano].filter(Boolean).join(" ")}</span>
                 {m.km_atual != null && <span className="font-mono text-xs text-apagado">{m.km_atual.toLocaleString("pt-BR")} km</span>}

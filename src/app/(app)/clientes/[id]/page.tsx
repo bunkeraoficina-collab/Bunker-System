@@ -57,9 +57,10 @@ export default async function PaginaCliente({ params }: PageProps<"/clientes/[id
                 <span className="rounded bg-amarelo px-2 py-0.5 font-mono font-bold text-fundo">{placa(m.placa)}</span>
                 <span className="text-papel">{[m.marca, m.modelo, m.ano].filter(Boolean).join(" ")}</span>
                 {m.km_atual != null && <span className="font-mono text-xs text-apagado">{m.km_atual.toLocaleString("pt-BR")} km</span>}
+                <Link href={`/motos/${m.id}`} className="botao-secundario ml-auto">Histórico</Link>
                 <Link
                   href={`/os/nova?cliente=${cliente.id}&moto=${m.id}`}
-                  className="botao-secundario ml-auto"
+                  className="botao-secundario"
                 >
                   <Plus size={16} aria-hidden /> Abrir OS
                 </Link>

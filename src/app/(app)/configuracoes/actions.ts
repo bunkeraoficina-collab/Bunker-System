@@ -19,6 +19,10 @@ export async function salvarConfiguracoes(_: Resultado, form: FormData): Promise
     dados_oficina: String(form.get("dados_oficina") ?? "").trim(),
     termos_os: String(form.get("termos_os") ?? "").trim(),
   };
+  const garantia = Number(form.get("garantia_dias_padrao"));
+  const revisao = Number(form.get("revisao_meses"));
+  if (Number.isInteger(garantia) && garantia >= 0 && garantia <= 3650) valores.garantia_dias_padrao = garantia;
+  if (Number.isInteger(revisao) && revisao >= 0 && revisao <= 36) valores.revisao_meses = revisao;
   const itens = String(form.get("checklist_itens") ?? "")
     .split("\n")
     .map((l) => l.trim())

@@ -132,3 +132,27 @@ export async function salvarChecklist(_: Resultado, form: FormData): Promise<Res
   revalidarOS(id);
   return { ok: "Checklist salvo." };
 }
+
+/** Abre uma OS de retorno em garantia, ligada à OS original. */
+export async function retornoGarantia(_: Resultado, form: FormData): Promise<Resultado> {
+  await usuarioAtual();
+  const id = texto(form, "id")!;
+  const supabase = await criarClienteServidor();
+  const { data: os } = await supabase.from("ordens_servico").select("numero, cliente_id, moto_id, mecanico_id").eq("id", id).single();
+  if (!os) return { erro: "OS não encontrada." };
+  const { data, error } = await supabase
+    .from("ordens_servico")
+    .insert({
+      cliente_id: os.cliente_id,
+      moto_id: os.moto_id,
+      mecanico_id: os.mecanico_id,
+      garantia_de: id,
+      situacao: "aprovada",
+      observacoes: `Retorno em garantia da OS #${os.numero}.`,
+    })
+    .select("id")
+    .single();
+  if (error) return { erro: erroDoBanco(error) };
+  revalidatePath("/quadro");
+  redirect(`/os/${data.id}`);
+}

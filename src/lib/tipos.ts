@@ -105,6 +105,8 @@ export type OrdemServico = {
   resposta_cliente: "aprovou" | "recusou" | null;
   respondido_em: string | null;
   respondido_por: string | null;
+  garantia_dias?: number | null;
+  garantia_de?: string | null;
 };
 
 /** Checklist de entrada: estado de cada item, combustível e observação. */

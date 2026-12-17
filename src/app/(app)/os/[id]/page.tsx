@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Check, MessageCircle, Printer, Trash2, X } from "lucide-react";
+import { ArrowLeft, Check, MessageCircle, Printer, ShieldCheck, Trash2, X } from "lucide-react";
 import { BotaoCopiar } from "@/components/botao-copiar";
 import { BotaoAcao } from "@/components/botao-acao";
 import { AreaTexto, Campo, FormAcao } from "@/components/form-acao";
@@ -19,7 +19,7 @@ import type { Cliente, Conta, ItemOS, Lancamento, Moto, OrdemServico } from "@/l
 import { linkWhatsApp } from "@/lib/whatsapp";
 import { estornarRecebimento, receberOS } from "../../caixa/actions";
 import { aplicarKit } from "../../kits/actions";
-import { adicionarItem, alternarItem, mudarSituacao, removerItem, salvarChecklist, salvarOS } from "../actions";
+import { adicionarItem, alternarItem, mudarSituacao, removerItem, retornoGarantia, salvarChecklist, salvarOS } from "../actions";
 
 export async function generateMetadata({ params }: PageProps<"/os/[id]">): Promise<Metadata> {
   const { id } = await params;
@@ -59,6 +59,15 @@ export default async function PaginaOS({ params }: PageProps<"/os/[id]">) {
   const mostrarChecklist = conf.checklist_entrada_ativo === true || Boolean(os.checklist);
   const itensChecklist = itensDoChecklist(conf.checklist_itens);
   const linkAprovacao = `${site}/o/${os.token_publico}`;
+  const garantiaAte =
+    os.finalizada_em && os.garantia_dias != null
+      ? new Date(new Date(os.finalizada_em).getTime() + os.garantia_dias * 86_400_000).toISOString().slice(0, 10)
+      : null;
+  const { data: origem } = os.garantia_de
+    ? await supabase.from("ordens_servico").select("id, numero").eq("id", os.garantia_de).maybeSingle()
+    : { data: null };
+  const mensagemPronta = `Olá, ${cliente?.nome?.split(" ")[0]}! Aqui é da Bunker. Sua ${moto?.modelo ?? "moto"} (${placa(moto?.placa)}) está pronta! Total: ${moeda(os.total_liquido)}. Acompanhe e, depois da entrega, avalie o serviço aqui: ${linkAprovacao}`;
+  const whatsappPronta = linkWhatsApp(cliente?.telefone, mensagemPronta);
   const recebimentos = (pagos ?? []) as Lancamento[];
   const recebido = recebimentos.reduce((s, l) => s + Number(l.valor), 0);
   const falta = Math.max(Number(os.total_liquido) - recebido, 0);
@@ -108,8 +117,26 @@ export default async function PaginaOS({ params }: PageProps<"/os/[id]">) {
         <a href={`/imprimir/os/${os.id}`} target="_blank" rel="noreferrer" className="botao-secundario">
           <Printer size={16} aria-hidden /> Imprimir / PDF
         </a>
-        <BotaoCopiar valor={linkAprovacao} texto="Copiar link de aprovação" />
+        <BotaoCopiar valor={linkAprovacao} texto="Copiar link do cliente" />
+        {whatsappPronta && (os.situacao === "pronta" || os.situacao === "entregue") && (
+          <a href={whatsappPronta} target="_blank" rel="noreferrer" className="botao-secundario">
+            <MessageCircle size={16} aria-hidden /> Avisar que está pronta
+          </a>
+        )}
+        {os.situacao === "entregue" && (
+          <FormAcao acao={retornoGarantia} botao="Retorno em garantia" enviando="Abrindo..." botaoClasse="botao-secundario">
+            <input type="hidden" name="id" value={os.id} />
+          </FormAcao>
+        )}
       </div>
+
+      {(garantiaAte || origem) && (
+        <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-verde">
+          <ShieldCheck size={16} aria-hidden />
+          {garantiaAte && <>Garantia até {data(garantiaAte)}{garantiaAte < new Date().toISOString().slice(0, 10) ? " (vencida)" : ""}.</>}
+          {origem && <>Retorno em garantia da <Link href={`/os/${origem.id}`} className="underline">OS #{origem.numero}</Link>.</>}
+        </p>
+      )}
 
       {os.resposta_cliente && (
         <p className={`mt-4 rounded-md px-4 py-3 text-sm ${os.resposta_cliente === "aprovou" ? "bg-verde/15 text-verde" : "bg-ferrugem/15 text-ferrugem"}`}>
