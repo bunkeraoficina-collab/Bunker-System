@@ -19,12 +19,20 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 | 0 | Fundação: repositório, banco, hospedagem (Cloudflare), login com perfis, histórico, layout com a marca | Pronta; falta publicar na Cloudflare |
 | 1 | Cadastros, OS com checklist opcional, modo offline com sincronização, app para PC (Tauri), quadro da oficina, Lista de OS, orçamento por PDF/WhatsApp/link, caixa do dia | Pronta no código; falta publicar e testar com login de verdade |
 | 2 | Lançamentos, contas a pagar/receber, dashboard financeiro, importação da planilha do Excel | Pronta no código; falta a planilha real para importar |
-| 3 | Estoque, compras, kits de revisão, comissões, agenda, PDV | Pronta no código; migração esperando aplicar no Supabase |
-| 4 | Histórico da moto, lembretes, garantia, link de acompanhamento, pesquisa, DRE e relatórios | Pronta no código; migração esperando aplicar no Supabase |
-| 5 | Notas fiscais via emissor | Estrutura pronta (registro manual); falta o contador definir regime e emissor |
+| 3 | Estoque, compras, kits de revisão, comissões, agenda, PDV | Pronta no código; banco aplicado no Supabase |
+| 4 | Histórico da moto, lembretes, garantia, link de acompanhamento, pesquisa, DRE e relatórios | Pronta no código; banco aplicado no Supabase |
+| 5 | Notas fiscais via emissor | Estrutura pronta (registro manual), banco aplicado; falta o contador definir regime e emissor |
 | Virada | Importar dados do OficinaSystem | A fazer |
 
 ## Registro de alterações
+
+### 17/12/2026 — Banco das fases 3, 4 e 5 aplicado no Supabase
+
+**O que mudou**
+- As migrações `0007`, `0008` e `0009` foram aplicadas juntas no projeto de São Paulo (registro único `fases_3_4_5` no Supabase). Conferido: as 11 tabelas novas têm RLS e gatilho de histórico. O alerta do Supabase sobre funções `security definer` é esperado: cada uma confere o perfil por dentro, e as públicas só agem com o token da OS.
+
+**Por quê**
+- Pedido do dono ("pode aplicar"). Juntar as três evitou três confirmações seguidas.
 
 ### 17/12/2026 — Fase 5 (estrutura): notas fiscais
 
