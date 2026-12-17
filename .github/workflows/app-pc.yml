@@ -5,8 +5,9 @@ on:
   workflow_dispatch:
     inputs:
       site_url:
-        description: "Endereço do sistema publicado (ex.: https://bunker-system.SEU-USUARIO.workers.dev)"
+        description: "Endereço do sistema publicado"
         required: true
+        default: "https://bunker-the-system.bunkeraoficina.workers.dev"
 
 jobs:
   windows:
