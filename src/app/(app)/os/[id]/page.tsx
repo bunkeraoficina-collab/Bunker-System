@@ -4,14 +4,17 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Check, MessageCircle, Trash2, X } from "lucide-react";
 import { BotaoAcao } from "@/components/botao-acao";
 import { AreaTexto, Campo, FormAcao } from "@/components/form-acao";
+import { FormRecebimento } from "@/components/form-recebimento";
 import { CamposItemNovo } from "@/components/item-novo";
+import { FORMAS } from "@/lib/dinheiro";
 import { SeloSituacao } from "@/components/selo-situacao";
 import { listarMecanicos } from "@/lib/equipe";
 import { data, dataHora, diasDesde, moeda, numeroCampo, ORDEM_SITUACOES, placa, SITUACOES } from "@/lib/formato";
 import { usuarioAtual } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
-import type { Cliente, ItemOS, Moto, OrdemServico } from "@/lib/tipos";
+import type { Cliente, Conta, ItemOS, Lancamento, Moto, OrdemServico } from "@/lib/tipos";
 import { linkWhatsApp } from "@/lib/whatsapp";
+import { estornarRecebimento, receberOS } from "../../caixa/actions";
 import { adicionarItem, alternarItem, mudarSituacao, removerItem, salvarOS } from "../actions";
 
 export async function generateMetadata({ params }: PageProps<"/os/[id]">): Promise<Metadata> {
@@ -22,14 +25,15 @@ export async function generateMetadata({ params }: PageProps<"/os/[id]">): Promi
 }
 
 export default async function PaginaOS({ params }: PageProps<"/os/[id]">) {
-  await usuarioAtual();
+  const u = await usuarioAtual();
+  const balcao = u.perfil !== "mecanico";
   const { id } = await params;
   const supabase = await criarClienteServidor();
 
   const { data: os } = await supabase.from("ordens_servico").select("*").eq("id", id).maybeSingle<OrdemServico>();
   if (!os) notFound();
 
-  const [{ data: cliente }, { data: moto }, { data: itens }, { data: pecas }, { data: servicos }, mecanicos] =
+  const [{ data: cliente }, { data: moto }, { data: itens }, { data: pecas }, { data: servicos }, mecanicos, { data: pagos }, { data: contas }] =
     await Promise.all([
       supabase.from("clientes").select("*").eq("id", os.cliente_id).single<Cliente>(),
       supabase.from("motos").select("*").eq("id", os.moto_id).single<Moto>(),
@@ -37,7 +41,14 @@ export default async function PaginaOS({ params }: PageProps<"/os/[id]">) {
       supabase.from("produtos").select("id, descricao, preco_venda").eq("ativo", true).order("descricao").limit(500),
       supabase.from("servicos").select("id, descricao, preco").eq("ativo", true).order("descricao").limit(500),
       listarMecanicos(),
+      balcao
+        ? supabase.from("lancamentos").select("*").eq("os_id", id).eq("tipo", "entrada").order("criado_em")
+        : Promise.resolve({ data: [] }),
+      balcao ? supabase.from("contas").select("*").eq("ativo", true).order("nome") : Promise.resolve({ data: [] }),
     ]);
+  const recebimentos = (pagos ?? []) as Lancamento[];
+  const recebido = recebimentos.reduce((s, l) => s + Number(l.valor), 0);
+  const falta = Math.max(Number(os.total_liquido) - recebido, 0);
   const lista = (itens ?? []) as ItemOS[];
   const nomeMecanico = Object.fromEntries(mecanicos.map((m) => [m.id, m.nome]));
   const fechada = os.situacao === "entregue" || os.situacao === "cancelada";
@@ -195,6 +206,41 @@ export default async function PaginaOS({ params }: PageProps<"/os/[id]">) {
           </div>
         </details>
       </section>
+
+      {/* Recebimento */}
+      {balcao && os.situacao !== "cancelada" && (
+        <section className="mt-8">
+          <div className="mb-3 flex flex-wrap items-baseline gap-3">
+            <h2 className="font-display text-xl font-bold uppercase tracking-wide text-papel">Recebimento</h2>
+            <span className="font-mono text-sm">
+              Recebido <span className="text-verde">{moeda(recebido)}</span> de {moeda(os.total_liquido)}
+              {falta > 0 ? <span className="text-ferrugem"> · falta {moeda(falta)}</span> : recebido > 0 && <span className="text-verde"> · pago</span>}
+            </span>
+          </div>
+          {recebimentos.length > 0 && (
+            <ul className="cartao mb-3 divide-y divide-borda text-sm">
+              {recebimentos.map((l) => (
+                <li key={l.id} className="flex flex-wrap items-center gap-3 px-4 py-2">
+                  <span className="text-apagado">{dataHora(l.criado_em)}</span>
+                  <span className="text-papel">{l.forma ? FORMAS[l.forma] : ""}{l.parcelas && l.parcelas > 1 ? ` ${l.parcelas}x` : ""}</span>
+                  <span className="ml-auto font-mono text-verde">{moeda(l.valor)}</span>
+                  {u.perfil === "dono" && (
+                    <BotaoAcao acao={estornarRecebimento} campos={{ id: l.id, os_id: os.id }} titulo="Estornar recebimento" className="rounded p-1 text-apagado hover:text-ferrugem">
+                      <Trash2 size={16} aria-hidden />
+                    </BotaoAcao>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          {falta > 0 && (
+            <div className="cartao p-4">
+              <FormRecebimento acao={receberOS} osId={os.id} falta={falta} contas={(contas ?? []) as Conta[]} />
+              <p className="mt-2 text-xs text-apagado">Pode receber em partes (ex.: metade no Pix e metade no cartão). Dinheiro só entra com o caixa aberto.</p>
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Dados da OS */}
       <section className="mt-8">

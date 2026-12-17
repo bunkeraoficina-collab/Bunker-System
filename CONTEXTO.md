@@ -17,7 +17,7 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 | Fase | Conteúdo | Situação |
 |---|---|---|
 | 0 | Fundação: repositório, banco, hospedagem (Cloudflare), login com perfis, histórico, layout com a marca | Pronta; falta publicar na Cloudflare |
-| 1 | Cadastros, OS com checklist opcional, modo offline com sincronização, app para PC (Tauri), quadro da oficina, Lista de OS, orçamento por PDF/WhatsApp/link, caixa do dia | Em andamento: cadastros, OS, quadro, Lista de OS e WhatsApp prontos |
+| 1 | Cadastros, OS com checklist opcional, modo offline com sincronização, app para PC (Tauri), quadro da oficina, Lista de OS, orçamento por PDF/WhatsApp/link, caixa do dia | Em andamento: cadastros, OS, quadro, Lista de OS, WhatsApp e caixa do dia prontos |
 | 2 | Lançamentos, contas a pagar/receber, dashboard financeiro, importação da planilha do Excel | A fazer |
 | 3 | Estoque, compras, kits de revisão, comissões, agenda, PDV | A fazer |
 | 4 | Histórico da moto, lembretes, garantia, link de acompanhamento, pesquisa, DRE e relatórios | A fazer |
@@ -25,6 +25,16 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 | Virada | Importar dados do OficinaSystem | A fazer |
 
 ## Registro de alterações
+
+### 17/12/2026 — Fase 1 (parte 2): caixa do dia e recebimento das OS
+
+**O que mudou**
+- Migração `20261217000002_financeiro.sql` (já aplicada no Supabase): `contas` (Caixa físico, Conta bancária, Maquininha), `categorias` de entrada e saída, `fornecedores`, `caixas` (só um aberto por vez), `lancamentos_fixos`, `lancamentos` e a visão `os_recebido`. Função `gerar_lancamentos_fixos(mês)` para a fase 2. RLS: financeiro só o dono; atendente vê e lança só o que é de OS ou do caixa.
+- Tela Caixa: abrir com o troco, entradas e saídas de dinheiro (sangria, suprimento, despesa da gaveta), resumo por forma, e fechar contando a gaveta contra o valor esperado.
+- Na OS: seção Recebimento (só dono e atendente), com pagamento em partes e em várias formas, conta escolhida sozinha pela forma, parcelas no crédito e estorno pelo dono. Dinheiro só entra com o caixa aberto.
+
+**Por quê**
+- Fechar o ciclo da OS (orçamento → serviço → entrega → pagamento) e já deixar as tabelas do financeiro prontas para o dashboard da fase 2.
 
 ### 17/12/2026 — Fase 1 (parte 1): cadastros, OS e quadro da oficina
 

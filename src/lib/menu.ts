@@ -58,7 +58,7 @@ export const MENU: GrupoMenu[] = [
         rotulo: "Caixa do dia",
         href: "/caixa",
         icone: "wallet",
-        fase: 1,
+        fase: 0,
         perfis: ["dono", "atendente"],
         descricao: "Recebimento das OS em dinheiro, Pix, cartão ou misto, e fechamento do caixa.",
       },

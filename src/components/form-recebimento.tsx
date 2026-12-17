@@ -1,0 +1,54 @@
+"use client";
+
+import { useState } from "react";
+import { FormAcao } from "@/components/form-acao";
+import { contaPadrao, FORMAS, LISTA_FORMAS } from "@/lib/dinheiro";
+import type { Conta, FormaPagamento, Resultado } from "@/lib/tipos";
+
+/** Recebimento de OS: a conta muda sozinha conforme a forma, e crédito pede parcelas. */
+export function FormRecebimento({
+  acao,
+  osId,
+  falta,
+  contas,
+}: {
+  acao: (anterior: Resultado, form: FormData) => Promise<Resultado>;
+  osId: string;
+  falta: number;
+  contas: Conta[];
+}) {
+  const [forma, setForma] = useState<FormaPagamento>("pix");
+  const valor = falta > 0 ? falta.toFixed(2).replace(".", ",") : "";
+
+  return (
+    <FormAcao acao={acao} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5" botao="Receber" enviando="Lançando..." limpar>
+      <input type="hidden" name="os_id" value={osId} />
+      <div>
+        <label className="rotulo" htmlFor="forma">Forma</label>
+        <select id="forma" name="forma" className="campo" value={forma} onChange={(e) => setForma(e.target.value as FormaPagamento)}>
+          {LISTA_FORMAS.map((f) => (
+            <option key={f} value={f}>{FORMAS[f]}</option>
+          ))}
+        </select>
+      </div>
+      <div>
+        <label className="rotulo" htmlFor="valor">Valor (R$)</label>
+        <input id="valor" name="valor" className="campo" inputMode="decimal" defaultValue={valor} required />
+      </div>
+      <div>
+        <label className="rotulo" htmlFor="conta_id">Cai na conta</label>
+        <select key={forma} id="conta_id" name="conta_id" className="campo" defaultValue={contaPadrao(contas, forma)}>
+          {contas.map((c) => (
+            <option key={c.id} value={c.id}>{c.nome}</option>
+          ))}
+        </select>
+      </div>
+      {forma === "credito" && (
+        <div>
+          <label className="rotulo" htmlFor="parcelas">Parcelas</label>
+          <input id="parcelas" name="parcelas" className="campo" inputMode="numeric" defaultValue="1" />
+        </div>
+      )}
+    </FormAcao>
+  );
+}

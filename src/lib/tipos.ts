@@ -123,3 +123,51 @@ export type OSResumo = OrdemServico & {
 };
 
 export type Resultado = { ok?: string; erro?: string };
+
+export type FormaPagamento = "dinheiro" | "pix" | "debito" | "credito" | "boleto" | "transferencia" | "outro";
+
+export type Conta = { id: string; nome: string; tipo: string; formas: FormaPagamento[]; saldo_inicial: number; ativo: boolean };
+export type Categoria = { id: string; nome: string; tipo: "entrada" | "saida"; ativo: boolean };
+export type Fornecedor = {
+  id: string;
+  nome: string;
+  cnpj: string | null;
+  telefone: string | null;
+  email: string | null;
+  contato: string | null;
+  observacoes: string | null;
+  ativo: boolean;
+};
+
+export type Caixa = {
+  id: string;
+  aberto_em: string;
+  aberto_por: string | null;
+  saldo_inicial: number;
+  fechado_em: string | null;
+  fechado_por: string | null;
+  saldo_contado: number | null;
+  observacoes: string | null;
+};
+
+export type Lancamento = {
+  id: string;
+  tipo: "entrada" | "saida";
+  descricao: string;
+  valor: number;
+  categoria_id: string | null;
+  conta_id: string | null;
+  forma: FormaPagamento | null;
+  vencimento: string;
+  pago_em: string | null;
+  os_id: string | null;
+  cliente_id: string | null;
+  fornecedor_id: string | null;
+  caixa_id: string | null;
+  fixo_id: string | null;
+  parcela: number | null;
+  parcelas: number | null;
+  observacoes: string | null;
+  origem: string;
+  criado_em: string;
+};
