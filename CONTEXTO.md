@@ -26,6 +26,15 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 
 ## Registro de alterações
 
+### 17/12/2026 — Endereço na Cloudflare
+
+**O que mudou**
+- O Worker criado na Cloudflare se chama `bunker-the-system` (endereço `https://bunker-the-system.bunkeraoficina.workers.dev`). O `wrangler.jsonc` passou a usar esse nome, para o deploy cair no mesmo Worker e não criar outro.
+- App para PC aponta para esse endereço, e o workflow "App para PC" já vem com ele preenchido.
+
+**Por quê**
+- O dono ligou a Cloudflare e mandou o endereço.
+
 ### 17/12/2026 — Banco das fases 3, 4 e 5 aplicado no Supabase
 
 **O que mudou**
