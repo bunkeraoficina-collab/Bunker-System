@@ -26,6 +26,17 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 
 ## Registro de alterações
 
+### 17/12/2026 — Buscar moto pela placa
+
+**O que mudou**
+- Botão "Buscar pela placa" no cadastro da moto: preenche marca, modelo, ano e cor, e os campos continuam editáveis. Primeiro procura nas motos já cadastradas (grátis); só depois chama o serviço pago.
+- `src/lib/placa/consulta.ts`: ligação com o SimplesAPI (R$ 0,10 por consulta, sem mensalidade). Para trocar de serviço, mexe só nesse arquivo.
+- A chave é o secret `PLACA_API_KEY` (só no servidor). Sem a chave, o botão avisa e o cadastro manual segue como antes.
+- Só chegam marca, modelo, ano e cor. Não pedimos nem guardamos dados de dono.
+
+**Por quê**
+- Pedido do dono: identificar o veículo automaticamente pela placa. Nada foi contratado; falta o dono decidir o serviço e criar a conta.
+
 ### 17/12/2026 — Login/sessão como middleware (edge) por causa do erro 500 na Cloudflare
 
 **O que mudou**
