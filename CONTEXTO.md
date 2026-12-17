@@ -4,7 +4,7 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 
 ## Decisões em vigor
 
-- Sistema web, sem app nativo: o pai usa iPhone e tudo precisa funcionar no navegador. Dá para salvar na tela inicial (manifest + ícone).
+- Três formas de acesso, mesmo código e mesmo banco, mesmas funções: site no celular (iPhone/Android, atalho na tela inicial), site no PC e app para PC (Windows) feito com Tauri, que abre o sistema numa janela nativa e se atualiza sozinho. Sem app de loja para celular: o pai usa iPhone.
 - Cadastro é feito no notebook, sem fotos. Checklist de entrada e fotos na OS são **opcionais e desligados por padrão** (Configurações).
 - Supabase fica numa conta da própria oficina (organização "Bunker System", projeto `azjwmsqvfmjtxpxdagvd`, região us-east-2), separada das contas pessoais.
 - Visual segue o site da Bunker: fundo escuro, amarelo `#daab12`, fontes Big Shoulders Stencil, IBM Plex Sans e Share Tech Mono, logo do capacete com o símbolo de risco.
@@ -17,7 +17,7 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 | Fase | Conteúdo | Situação |
 |---|---|---|
 | 0 | Fundação: repositório, banco, hospedagem, login com perfis, histórico, layout com a marca | Em andamento |
-| 1 | Cadastros, OS com checklist opcional, modo offline com sincronização, quadro da oficina, Lista de OS, orçamento por PDF/WhatsApp/link, caixa do dia | A fazer |
+| 1 | Cadastros, OS com checklist opcional, modo offline com sincronização, app para PC (Tauri), quadro da oficina, Lista de OS, orçamento por PDF/WhatsApp/link, caixa do dia | A fazer |
 | 2 | Lançamentos, contas a pagar/receber, dashboard financeiro, importação da planilha do Excel | A fazer |
 | 3 | Estoque, compras, kits de revisão, comissões, agenda, PDV | A fazer |
 | 4 | Histórico da moto, lembretes, garantia, link de acompanhamento, pesquisa, DRE e relatórios | A fazer |
@@ -25,6 +25,14 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 | Virada | Importar dados do OficinaSystem | A fazer |
 
 ## Registro de alterações
+
+### 17/12/2026 — Três formas de acesso
+
+**O que mudou**
+- Planejamento ganhou a seção "Formas de acesso": site no celular, site no PC e app para PC (Windows), todos com os mesmos dados e funções. O app usa Tauri e entra no fim da fase 1.
+
+**Por quê**
+- Pedido da oficina: usar o sistema também como programa instalado no PC, sem manter duas versões.
 
 ### 17/12/2026 — Modo offline entra no plano
 
