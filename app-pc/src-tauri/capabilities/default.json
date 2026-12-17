@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Sem permissões extras: o app só mostra o site.",
+  "windows": ["main"],
+  "permissions": []
+}

@@ -35,7 +35,17 @@ export function FormAcao({
     const formulario = e.currentTarget;
     const dados = new FormData(formulario);
     iniciar(async () => {
-      const res = await acao(r, dados);
+      let res: Resultado;
+      try {
+        res = await acao(r, dados);
+      } catch {
+        setR({
+          erro: navigator.onLine
+            ? "Não deu para salvar. Tente de novo."
+            : "Sem internet. Para abrir OS, use o botão \"Nova OS\" no canto da tela: ela fica guardada e é enviada depois.",
+        });
+        return;
+      }
       setR(res ?? {});
       if (res?.ok && limpar) {
         formulario.reset();

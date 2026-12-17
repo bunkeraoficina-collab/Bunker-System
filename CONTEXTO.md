@@ -17,7 +17,7 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 | Fase | Conteúdo | Situação |
 |---|---|---|
 | 0 | Fundação: repositório, banco, hospedagem (Cloudflare), login com perfis, histórico, layout com a marca | Pronta; falta publicar na Cloudflare |
-| 1 | Cadastros, OS com checklist opcional, modo offline com sincronização, app para PC (Tauri), quadro da oficina, Lista de OS, orçamento por PDF/WhatsApp/link, caixa do dia | Em andamento: cadastros, OS, quadro, Lista de OS, WhatsApp, caixa do dia, impressão/PDF, link de aprovação e checklist opcional prontos |
+| 1 | Cadastros, OS com checklist opcional, modo offline com sincronização, app para PC (Tauri), quadro da oficina, Lista de OS, orçamento por PDF/WhatsApp/link, caixa do dia | Pronta no código; falta publicar e testar com login de verdade |
 | 2 | Lançamentos, contas a pagar/receber, dashboard financeiro, importação da planilha do Excel | A fazer |
 | 3 | Estoque, compras, kits de revisão, comissões, agenda, PDV | A fazer |
 | 4 | Histórico da moto, lembretes, garantia, link de acompanhamento, pesquisa, DRE e relatórios | A fazer |
@@ -25,6 +25,18 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 | Virada | Importar dados do OficinaSystem | A fazer |
 
 ## Registro de alterações
+
+### 17/12/2026 — Fase 1 (parte 4): modo offline e app para PC
+
+**O que mudou**
+- Service worker (`public/sw.js`): guarda os arquivos do app e a última versão de cada tela visitada; sem internet, as telas abrem com o que foi visto por último. Não guarda dados do Supabase nem envia formulários. Na tela de login as telas guardadas são apagadas.
+- OS sem internet: aviso fixo no canto ("Sem internet", "N OS esperando envio") e botão "Nova OS", que abre um formulário que funciona offline. Dá para escolher cliente e moto de uma cópia guardada no aparelho (atualizada a cada 5 min com internet) ou cadastrar novos. A OS fica no banco local do navegador (IndexedDB) com número provisório P-1, P-2...
+- Envio automático quando a internet volta (e ao abrir o sistema): acha o cliente pelo telefone ou cria, acha a moto pela placa ou cria, e cria a OS com a data/hora em que foi aberta. Guarda o progresso de cada passo, então não duplica se cair no meio. Erros (ex.: placa de outro cliente) ficam na lista para corrigir ou descartar.
+- Formulários comuns, sem internet, mostram o aviso para usar "Nova OS" em vez de quebrar.
+- App para Windows em `app-pc/` (Tauri 2): janela própria que abre o sistema publicado, com o mesmo modo offline. Instalador gerado pelo GitHub Actions ("App para PC", informando o endereço do site). Instruções em `app-pc/LEIAME.md`.
+
+**Por quê**
+- Pedidos de 17/12/2026: cadastrar OS sem internet e mandar sozinho quando a conexão voltar; e ter app nativo para PC com os mesmos dados e funções do site. Peças/serviços e recebimento continuam precisando de internet (dependem de preço, estoque e caixa atualizados).
 
 ### 17/12/2026 — Fase 1 (parte 3): impressão da OS, link de aprovação e checklist de entrada
 

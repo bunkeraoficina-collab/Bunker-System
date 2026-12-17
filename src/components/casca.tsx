@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import type { GrupoMenu } from "@/lib/menu";
 import { sair } from "@/app/login/actions";
+import { ModoOffline } from "@/components/offline/modo-offline";
 
 const ICONES: Record<string, LucideIcon> = {
   home: House,
@@ -174,6 +175,7 @@ export function Casca({ menu, nome, perfil, children }: Props) {
       )}
 
       <main className="min-w-0 flex-1 px-4 py-6 sm:px-8 lg:py-8">{children}</main>
+      <ModoOffline />
     </div>
   );
 }
