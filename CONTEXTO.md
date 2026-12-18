@@ -26,6 +26,15 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 
 ## Registro de alterações
 
+### 18/12/2026 — Trava de caixa fechado
+
+**O que mudou**
+- Migração `20261218000004_trava_caixa_fechado.sql`: caixa já fechado só o dono altera, e o saldo inicial/abertura só o dono muda. Fechar o caixa aberto continua igual para dono e atendente. Fecha o achado "atendente adultera o caixa" do teste de invasão.
+
+**Pendente**: atendente ainda pode inserir lançamento de saída ligado ao caixa pela API (sangria); precisa de função própria.
+
+**Por quê**: pedido do dono, seguindo o teste de invasão.
+
 ### 18/12/2026 — Consulta de CPF com aviso ao cliente (CPFHub)
 
 **O que mudou**
