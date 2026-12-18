@@ -22,7 +22,9 @@ export function Busca({
 /** Texto seguro para usar dentro de filtros .or() / .ilike() do Supabase. */
 export function termoBusca(q: string | string[] | undefined): string {
   return String(Array.isArray(q) ? q[0] : q ?? "")
-    .replace(/[%,()*\\]/g, " ")
+    // Tira tudo que o PostgREST usa como separador ou curinga dentro de .or().
+    .replace(/[%,()*\\"'`:;{}[\]<>]/g, " ")
+    .replace(/[\u0000-\u001f]/g, "")
     .trim()
     .slice(0, 60);
 }

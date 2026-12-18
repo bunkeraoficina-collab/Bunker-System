@@ -32,7 +32,7 @@ export async function salvarConfiguracoes(_: Resultado, form: FormData): Promise
   const supabase = await criarClienteServidor();
   for (const [chave, valor] of Object.entries(valores)) {
     const { error } = await supabase.from("configuracoes").update({ valor }).eq("chave", chave);
-    if (error) return { erro: `Não deu para salvar ${chave}: ${error.message}` };
+    if (error) return { erro: "Não deu para salvar as configurações. Tente de novo." };
   }
 
   revalidatePath("/", "layout");

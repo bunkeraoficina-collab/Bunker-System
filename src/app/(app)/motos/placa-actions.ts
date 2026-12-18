@@ -2,6 +2,7 @@
 
 import { consultarPlaca, consultaPlacaAtiva, limparPlaca, placaValida, type DadosPlaca } from "@/lib/placa/consulta";
 import { usuarioAtual } from "@/lib/sessao";
+import { dentroDoLimite } from "@/lib/seguranca/limite";
 import { criarClienteServidor } from "@/lib/supabase/server";
 
 export type ResultadoPlaca =
@@ -13,7 +14,7 @@ export type ResultadoPlaca =
  * Primeiro olha as motos já cadastradas (grátis); só depois chama o serviço pago.
  */
 export async function buscarDadosDaPlaca(placaDigitada: string): Promise<ResultadoPlaca> {
-  await usuarioAtual();
+  const usuario = await usuarioAtual();
   const placa = limparPlaca(placaDigitada ?? "");
   if (!placaValida(placa)) return { ok: false, mensagem: "Digite a placa completa para buscar." };
 
@@ -34,6 +35,10 @@ export async function buscarDadosDaPlaca(placaDigitada: string): Promise<Resulta
 
   if (!consultaPlacaAtiva()) {
     return { ok: false, mensagem: "A consulta automática ainda não foi ligada. Preencha à mão." };
+  }
+  // Consulta paga: limite por usuário para ninguém gastar créditos em massa.
+  if (!(await dentroDoLimite("consulta", usuario.id))) {
+    return { ok: false, mensagem: "Muitas consultas seguidas. Espere um pouco ou preencha à mão." };
   }
   const r = await consultarPlaca(placa);
   return r.ok ? { ok: true, origem: "consulta", dados: r.dados } : { ok: false, mensagem: r.mensagem };

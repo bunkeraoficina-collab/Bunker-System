@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { texto } from "@/lib/campos";
+import { erroDoBanco, texto } from "@/lib/campos";
 import { LISTA_FORMAS } from "@/lib/dinheiro";
 import { usuarioAtual } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
@@ -25,7 +25,7 @@ export async function finalizarVenda(itens: ItemCarrinho[], pagamentos: Pagament
     p_cliente: clienteId && UUID.test(clienteId) ? clienteId : null,
     p_desconto: Math.max(desconto || 0, 0),
   });
-  if (error) return { erro: error.message };
+  if (error) return { erro: erroDoBanco(error) };
   ["/balcao", "/estoque", "/caixa", "/financeiro", "/lancamentos"].forEach((p) => revalidatePath(p));
   return { ok: `Venda #${data} concluída.`, numero: data as number };
 }
@@ -35,7 +35,7 @@ export async function cancelarVenda(_: Resultado, form: FormData): Promise<Resul
   if (u.perfil !== "dono") return { erro: "Só o dono cancela vendas." };
   const supabase = await criarClienteServidor();
   const { error } = await supabase.rpc("cancelar_venda", { p_venda: texto(form, "id") });
-  if (error) return { erro: error.message };
+  if (error) return { erro: erroDoBanco(error) };
   ["/balcao", "/estoque", "/caixa", "/financeiro", "/lancamentos"].forEach((p) => revalidatePath(p));
   return {};
 }

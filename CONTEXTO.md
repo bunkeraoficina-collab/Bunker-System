@@ -26,6 +26,30 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 
 ## Registro de alterações
 
+### 18/12/2026 — Auditoria de segurança interna
+
+**O que mudou**
+- Rota temporária `/diagnostico` (PR 6) removida do `src/middleware.ts`, e o middleware não devolve mais a mensagem interna do erro para quem acessa.
+- Cabeçalhos de segurança em todas as respostas (`next.config.ts` e `public/_headers`): HSTS, `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener/Resource-Policy`, `X-Robots-Tag: noindex`. Sem o cabeçalho `X-Powered-By`.
+- CSP com nonce novo a cada página (`src/lib/seguranca/cabecalhos.ts`, montada no middleware): só roda script do próprio sistema, o navegador só conversa com o próprio site e com o Supabase, nada de iframe, `object` ou formulário enviado para fora. O link do cliente (`/o/<token>`) sai com `Referrer-Policy: no-referrer`.
+- Limite de tentativas (`src/lib/seguranca/limite.ts`): login (5 por minuto e 20 a cada 15 min por IP + e-mail, e por IP), consulta paga de placa (10 por minuto e 60 por hora por usuário) e link do cliente (ver, aprovar, avaliar: 30 por minuto e 200 por hora por IP). Usa o Rate Limiting da Cloudflare (bindings em `wrangler.jsonc`) e uma contagem em memória como segunda trava. IP e e-mail viram resumo SHA-256, não ficam em texto.
+- Erros do banco não aparecem mais crus na tela (`erroDoBanco` só mostra as mensagens escritas por nós nas funções; o resto vira mensagem genérica). Valem para usuários, configurações, balcão e compras.
+- Entradas no servidor: todo campo de texto perde caracteres de controle e fica limitado a 5.000 caracteres; busca tira também aspas, dois-pontos e chaves (filtro do PostgREST); usuários conferem formato de id, e-mail e tamanho de senha.
+- Ao abrir a tela de login (inclusive depois de sair), a cópia de clientes e motos do modo offline é apagada do aparelho, além das telas guardadas. A fila de OS não enviadas continua.
+- Criação de usuário passa o perfil em `app_metadata` (só o servidor grava ali).
+- Migração `20261218000002_seguranca.sql` (testada em PGlite; **aplicar no Supabase depende do dono**): conta criada fora da tela Usuários entra **desativada** e sem perfil escolhido por ela (antes o perfil vinha de `user_metadata`, que a própria pessoa edita: se o cadastro aberto do Supabase estiver ligado, alguém de fora podia criar uma conta e entrar como atendente, ou até como dono); visitante sem login perde toda permissão nas tabelas (o link do cliente continua pelas funções públicas); venda do balcão recusa pagamento negativo, forma desconhecida e listas gigantes.
+- Dependência: `terser` forçado para 5.51.4 (`overrides`), que fecha o alerta moderado do `npm audit`. Agora: 0 vulnerabilidades.
+
+**O que foi conferido e está certo**
+- Todas as 25 tabelas têm RLS e políticas por perfil (financeiro só dono; caixa, compras, vendas e notas só dono e atendente); as visões usam `security_invoker`. Funções `security definer` conferem o perfil por dentro; as públicas (`os_publica`, `responder_os_publica`, `avaliar_os_publica`) só agem com o token da OS (UUID aleatório) e mostram só o primeiro nome do cliente. São os alertas esperados do advisor do Supabase.
+- A chave secreta (`SUPABASE_SECRET_KEY`), a da placa e a do CPF só existem no servidor; o navegador só recebe a chave pública. Nenhuma chave no histórico do Git.
+- Nenhum dado de cartão ou banco é guardado: só a forma de pagamento (pix, débito, crédito...). Se um dia houver cobrança online, guardar só o token do gateway.
+- Ações de formulário (Server Actions) já são protegidas contra CSRF pelo Next (confere a origem); React escapa todo texto (sem `dangerouslySetInnerHTML`); exportação para Excel já neutraliza fórmulas; nenhum `console.log` com dados pessoais.
+- Só uma conta existe no banco (o dono); nenhuma conta estranha foi criada.
+
+**Por quê**
+- Pedido do dono: segurança interna forte no código, sem colocar mais senhas ou verificações para quem usa, e proteger ao máximo os dados dos clientes.
+
 ### 17/12/2026 — Buscar moto pela placa
 
 **O que mudou**
