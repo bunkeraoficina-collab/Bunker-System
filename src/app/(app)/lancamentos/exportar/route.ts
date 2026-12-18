@@ -34,9 +34,9 @@ export async function GET(request: Request) {
   const nomeCat = Object.fromEntries((cats ?? []).map((c) => [c.id, c.nome]));
   const nomeConta = Object.fromEntries((contas ?? []).map((c) => [c.id, c.nome]));
   const br = (iso: string | null) => (iso ? iso.split("-").reverse().join("/") : "");
-  const celula = (v: string) => (/[;"\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+  const celula = (v: string) => (/[;"\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
   // Evita que o Excel trate texto como fórmula.
-  const seguro = (v: string) => celula(/^[=+\-@]/.test(v) ? `'${v}` : v);
+  const seguro = (v: string) => celula(/^[\s=+\-@]/.test(v) ? `'${v}` : v);
 
   const linhas = [
     ["Vencimento", "Pago em", "Tipo", "Descrição", "Categoria", "Conta", "Forma", "Valor", "Situação", "Origem"].join(";"),

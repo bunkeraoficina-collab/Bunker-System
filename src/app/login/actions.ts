@@ -13,9 +13,9 @@ export async function entrar(_: EstadoLogin, form: FormData): Promise<EstadoLogi
   if (!email || !senha) return { erro: "Preencha e-mail e senha." };
   if (email.length > 254 || senha.length > 200) return { erro: "E-mail ou senha incorretos." };
 
-  // Trava quem tenta adivinhar senha: por IP + e-mail e só por IP.
+  // Trava quem tenta adivinhar senha: por IP + e-mail, só por IP e só por e-mail (ataque vindo de vários IPs).
   const ip = await ipDoPedido();
-  const liberado = (await dentroDoLimite("login", `${ip}|${email}`)) && (await dentroDoLimite("login", `${ip}|*`));
+  const liberado = (await dentroDoLimite("login", `${ip}|${email}`)) && (await dentroDoLimite("login", `${ip}|*`)) && (await dentroDoLimite("login", `*|${email}`));
   if (!liberado) return { erro: "Muitas tentativas. Espere alguns minutos e tente de novo." };
 
   const supabase = await criarClienteServidor();
