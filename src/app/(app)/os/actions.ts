@@ -41,13 +41,15 @@ export async function salvarOS(_: Resultado, form: FormData): Promise<Resultado>
   const dados = {
     mecanico_id: texto(form, "mecanico_id"),
     km_entrada: inteiro(form, "km_entrada"),
+    km_saida: inteiro(form, "km_saida"),
     defeito_relatado: texto(form, "defeito_relatado"),
     diagnostico: texto(form, "diagnostico"),
     observacoes: texto(form, "observacoes"),
+    observacao_interna: texto(form, "observacao_interna"),
     previsao: texto(form, "previsao"),
     desconto: numero(form, "desconto") ?? 0,
   };
-  if (Number.isNaN(dados.km_entrada) || Number.isNaN(dados.desconto)) {
+  if (Number.isNaN(dados.km_entrada) || Number.isNaN(dados.km_saida) || Number.isNaN(dados.desconto)) {
     return { erro: "Confira o km e o desconto." };
   }
   const supabase = await criarClienteServidor();
@@ -155,4 +157,24 @@ export async function retornoGarantia(_: Resultado, form: FormData): Promise<Res
   if (error) return { erro: erroDoBanco(error) };
   revalidatePath("/quadro");
   redirect(`/os/${data.id}`);
+}
+
+/** Cancela de uma vez as OS de orçamento paradas há muitos dias (só o dono). */
+export async function arquivarParadas(_: Resultado, form: FormData): Promise<Resultado> {
+  const u = await usuarioAtual();
+  if (u.perfil !== "dono") return { erro: "Só o dono arquiva OS em lote." };
+  const dias = inteiro(form, "dias");
+  if (!dias || Number.isNaN(dias) || dias < 7 || dias > 3650) return { erro: "Informe de 7 a 3650 dias." };
+  const limite = new Date(Date.now() - dias * 86_400_000).toISOString();
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase
+    .from("ordens_servico")
+    .update({ situacao: "cancelada" })
+    .in("situacao", ["orcamento", "aguardando_aprovacao"])
+    .lt("aberta_em", limite)
+    .select("id");
+  if (error) return { erro: erroDoBanco(error) };
+  revalidatePath("/quadro");
+  revalidatePath("/os");
+  return { ok: `${data?.length ?? 0} OS arquivadas (canceladas). Ficam no histórico.` };
 }

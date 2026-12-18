@@ -17,6 +17,8 @@ function dadosCliente(form: FormData) {
     email: texto(form, "email"),
     endereco: texto(form, "endereco"),
     observacoes: texto(form, "observacoes"),
+    como_conheceu: texto(form, "como_conheceu"),
+    indicado_por: texto(form, "indicado_por"),
   };
 }
 
@@ -129,4 +131,45 @@ export async function apagarMoto(_: Resultado, form: FormData): Promise<Resultad
   if (error) return { erro: erroDoBanco(error) };
   revalidatePath(`/clientes/${texto(form, "cliente_id")}`);
   return { ok: "Moto apagada." };
+}
+
+/** Inativa (ou reativa) o cliente: some das listas, mas o histórico de OS e motos fica. */
+export async function alternarClienteAtivo(_: Resultado, form: FormData): Promise<Resultado> {
+  await usuarioAtual();
+  const id = texto(form, "id");
+  if (!id) return { erro: "Cliente não informado." };
+  const ativo = texto(form, "ativo") === "1";
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.from("clientes").update({ ativo }).eq("id", id);
+  if (error) return { erro: erroDoBanco(error) };
+  revalidatePath(`/clientes/${id}`);
+  revalidatePath("/clientes");
+  return { ok: ativo ? "Cliente reativado." : "Cliente inativado." };
+}
+
+/** Passa a moto para outro dono (achado pelo CPF/CNPJ). As OS antigas continuam ligadas à moto. */
+export async function trocarDonoMoto(_: Resultado, form: FormData): Promise<Resultado> {
+  const usuario = await usuarioAtual();
+  if (usuario.perfil === "mecanico") return { erro: "Só dono e atendente trocam o dono da moto." };
+  const motoId = texto(form, "moto_id");
+  const clienteAntigo = texto(form, "cliente_id");
+  const bruto = texto(form, "documento");
+  if (!motoId || !bruto) return { erro: "Informe o CPF ou CNPJ do novo dono." };
+  const doc = conferirDocumento(bruto);
+  if (!doc.ok) return { erro: doc.erro };
+  const supabase = await criarClienteServidor();
+  const { data: achados } = await supabase
+    .from("clientes")
+    .select("id, nome, cpf_cnpj")
+    .or(`cpf_cnpj.eq.${doc.formatado},cpf_cnpj.eq.${doc.digitos}`)
+    .limit(5);
+  const novo = (achados ?? []).find((c) => soDigitos(c.cpf_cnpj ?? "") === doc.digitos);
+  if (!novo) return { erro: "Não achei cliente com esse documento. Cadastre o novo dono primeiro." };
+  if (novo.id === clienteAntigo) return { erro: "Esse já é o dono da moto." };
+  const { error } = await supabase.from("motos").update({ cliente_id: novo.id }).eq("id", motoId);
+  if (error) return { erro: erroDoBanco(error) };
+  revalidatePath(`/clientes/${clienteAntigo}`);
+  revalidatePath(`/clientes/${novo.id}`);
+  revalidatePath("/motos");
+  return { ok: `Moto passou para ${novo.nome}.` };
 }

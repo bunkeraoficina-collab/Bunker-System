@@ -7,7 +7,7 @@ export type ResultadoEnvio = { enviadas: { provisorio: string; numero: number; o
 export async function atualizarCache() {
   const supabase = criarClienteNavegador();
   const [{ data: clientes }, { data: motos }] = await Promise.all([
-    supabase.from("clientes").select("id, nome, telefone").order("nome").limit(5000),
+    supabase.from("clientes").select("id, nome, telefone").eq("ativo", true).order("nome").limit(5000),
     supabase.from("motos").select("id, cliente_id, placa, modelo, marca").limit(10000),
   ]);
   if (clientes) await gravarCache("clientes", clientes);
