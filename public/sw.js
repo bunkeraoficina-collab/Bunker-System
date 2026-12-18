@@ -29,7 +29,7 @@ self.addEventListener("fetch", (e) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/login") || url.pathname.startsWith("/o/") || url.pathname === "/sw.js") return;
   // Telas com dados pessoais ou financeiros nunca vão para o cache do aparelho.
-  if (/^\/(imprimir|financeiro|lancamentos|usuarios|historico|relatorios|comissoes|configuracoes|caixa|fiscal|compras|balcao)(\/|$)/.test(url.pathname)) return;
+  if (/^\/(imprimir|financeiro|lancamentos|usuarios|historico|relatorios|comissoes|configuracoes|caixa|fiscal|compras|balcao|recibo)(\/|$)/.test(url.pathname)) return;
 
   // Arquivos do app: cache primeiro.
   if (url.pathname.startsWith("/_next/static/") || /\.(png|svg|ico|webmanifest|woff2?)$/.test(url.pathname)) {

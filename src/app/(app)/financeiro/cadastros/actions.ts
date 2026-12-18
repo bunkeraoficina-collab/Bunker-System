@@ -45,3 +45,28 @@ export async function salvarCategoria(_: Resultado, form: FormData): Promise<Res
   revalidar();
   return { ok: "Salvo." };
 }
+
+export async function salvarMaquina(_: Resultado, form: FormData): Promise<Resultado> {
+  await exigirDono();
+  const id = texto(form, "id");
+  const dados = {
+    nome: texto(form, "nome"),
+    conta_id: texto(form, "conta_id"),
+    taxa_debito: numero(form, "taxa_debito") ?? 0,
+    taxa_credito: numero(form, "taxa_credito") ?? 0,
+    taxa_parcelado: numero(form, "taxa_parcelado") ?? 0,
+    dias_debito: Math.round(numero(form, "dias_debito") ?? 1),
+    dias_credito: Math.round(numero(form, "dias_credito") ?? 30),
+    ativo: id ? marcado(form, "ativo") : true,
+  };
+  if (!dados.nome) return { erro: "Dê um nome para a máquina." };
+  const nums = [dados.taxa_debito, dados.taxa_credito, dados.taxa_parcelado, dados.dias_debito, dados.dias_credito];
+  if (nums.some((n) => Number.isNaN(n) || n < 0) || [dados.taxa_debito, dados.taxa_credito, dados.taxa_parcelado].some((t) => t > 30)) {
+    return { erro: "Confira as taxas (de 0 a 30%) e os dias." };
+  }
+  const supabase = await criarClienteServidor();
+  const { error } = id ? await supabase.from("maquinas_cartao").update(dados).eq("id", id) : await supabase.from("maquinas_cartao").insert(dados);
+  if (error) return { erro: error.code === "23505" ? "Já existe uma máquina com esse nome." : erroDoBanco(error) };
+  revalidar();
+  return { ok: "Salvo." };
+}

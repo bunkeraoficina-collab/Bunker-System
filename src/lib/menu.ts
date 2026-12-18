@@ -140,6 +140,14 @@ export const MENU: GrupoMenu[] = [
         descricao: "Lançamentos com categoria e conta, vencimentos e lançamentos fixos.",
       },
       {
+        rotulo: "Recibo avulso",
+        href: "/recibo",
+        icone: "receipt",
+        fase: 0,
+        perfis: ["dono", "atendente"],
+        descricao: "Recibo em PDF para quem pagou fora de uma OS.",
+      },
+      {
         rotulo: "Comissões",
         href: "/comissoes",
         icone: "percent",

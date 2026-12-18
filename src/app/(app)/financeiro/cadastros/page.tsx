@@ -6,8 +6,8 @@ import { FORMAS, LISTA_FORMAS } from "@/lib/dinheiro";
 import { numeroCampo } from "@/lib/formato";
 import { exigirDono } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
-import type { Categoria, Conta } from "@/lib/tipos";
-import { salvarCategoria, salvarConta } from "./actions";
+import type { Categoria, Conta, MaquinaCartao } from "@/lib/tipos";
+import { salvarCategoria, salvarConta, salvarMaquina } from "./actions";
 
 export const metadata: Metadata = { title: "Contas e categorias" };
 
@@ -44,12 +44,40 @@ function FormConta({ c }: { c?: Conta }) {
   );
 }
 
+function FormMaquina({ m, contas }: { m?: MaquinaCartao; contas: Conta[] }) {
+  const k = m?.id ?? "nova";
+  return (
+    <FormAcao acao={salvarMaquina} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" limpar={!m} botao={m ? "Salvar" : "Criar máquina"}>
+      {m && <input type="hidden" name="id" value={m.id} />}
+      <Campo rotulo="Nome" name="nome" defaultValue={m?.nome} required id={`mn-${k}`} />
+      <div>
+        <label className="rotulo" htmlFor={`mc-${k}`}>Conta onde cai</label>
+        <select id={`mc-${k}`} name="conta_id" className="campo" defaultValue={m?.conta_id ?? ""}>
+          <option value="">—</option>
+          {contas.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+        </select>
+      </div>
+      <Campo rotulo="Taxa débito (%)" name="taxa_debito" inputMode="decimal" defaultValue={m ? numeroCampo(m.taxa_debito) : "0"} id={`md-${k}`} />
+      <Campo rotulo="Taxa crédito à vista (%)" name="taxa_credito" inputMode="decimal" defaultValue={m ? numeroCampo(m.taxa_credito) : "0"} id={`mv-${k}`} />
+      <Campo rotulo="Taxa crédito parcelado (%)" name="taxa_parcelado" inputMode="decimal" defaultValue={m ? numeroCampo(m.taxa_parcelado) : "0"} id={`mp-${k}`} />
+      <Campo rotulo="Dias p/ cair no débito" name="dias_debito" inputMode="numeric" defaultValue={m ? String(m.dias_debito) : "1"} id={`mdd-${k}`} />
+      <Campo rotulo="Dias p/ cair no crédito" name="dias_credito" inputMode="numeric" defaultValue={m ? String(m.dias_credito) : "30"} id={`mdc-${k}`} />
+      {m && (
+        <label className="flex items-center gap-2 self-end pb-3 text-sm text-papel">
+          <input type="checkbox" name="ativo" defaultChecked={m.ativo} className="size-4 accent-amarelo" /> Ativa
+        </label>
+      )}
+    </FormAcao>
+  );
+}
+
 export default async function PaginaCadastrosFinanceiro() {
   await exigirDono();
   const supabase = await criarClienteServidor();
-  const [{ data: contas }, { data: categorias }] = await Promise.all([
+  const [{ data: contas }, { data: categorias }, { data: maquinas }] = await Promise.all([
     supabase.from("contas").select("*").order("nome"),
     supabase.from("categorias").select("*").order("tipo").order("nome"),
+    supabase.from("maquinas_cartao").select("*").order("nome"),
   ]);
 
   return (
@@ -71,6 +99,21 @@ export default async function PaginaCadastrosFinanceiro() {
         <details className="cartao">
           <summary className="cursor-pointer p-4 font-medium text-amarelo">+ Nova conta</summary>
           <div className="border-t border-borda p-4"><FormConta /></div>
+        </details>
+      </div>
+
+      <h2 className="mt-10 mb-3 font-display text-xl font-bold uppercase tracking-wide text-papel">Máquinas de cartão</h2>
+      <p className="mb-3 text-sm text-apagado">Cadastre as taxas de cada máquina. No recebimento da OS, escolher a máquina grava quanto ficou de taxa.</p>
+      <div className="space-y-3">
+        {((maquinas ?? []) as MaquinaCartao[]).map((m) => (
+          <details key={m.id} className="cartao">
+            <summary className="cursor-pointer p-4 text-papel">{m.nome} <span className="text-sm text-apagado">· débito {numeroCampo(m.taxa_debito)}% · crédito {numeroCampo(m.taxa_credito)}%{!m.ativo && " · inativa"}</span></summary>
+            <div className="border-t border-borda p-4"><FormMaquina m={m} contas={(contas ?? []) as Conta[]} /></div>
+          </details>
+        ))}
+        <details className="cartao">
+          <summary className="cursor-pointer p-4 font-medium text-amarelo">+ Nova máquina</summary>
+          <div className="border-t border-borda p-4"><FormMaquina contas={(contas ?? []) as Conta[]} /></div>
         </details>
       </div>
 

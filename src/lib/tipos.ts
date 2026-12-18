@@ -198,9 +198,25 @@ export type Lancamento = {
   fixo_id: string | null;
   parcela: number | null;
   parcelas: number | null;
+  maquina_id?: string | null;
+  taxa_cartao?: number;
+  juros?: number;
+  desconto?: number;
   observacoes: string | null;
   origem: string;
   criado_em: string;
+};
+
+export type MaquinaCartao = {
+  id: string;
+  nome: string;
+  conta_id: string | null;
+  taxa_debito: number;
+  taxa_credito: number;
+  taxa_parcelado: number;
+  dias_debito: number;
+  dias_credito: number;
+  ativo: boolean;
 };
 
 export type MovimentoEstoque = {
