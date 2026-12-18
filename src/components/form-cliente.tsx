@@ -15,7 +15,7 @@ export function FormCliente({ cliente, voltarPara }: { cliente?: Cliente; voltar
       {voltarPara && <input type="hidden" name="voltar_para" value={voltarPara} />}
       <Campo rotulo="Nome *" name="nome" required defaultValue={cliente?.nome} className="sm:col-span-2" />
       <Campo rotulo="Telefone / WhatsApp" name="telefone" type="tel" defaultValue={cliente?.telefone ?? ""} />
-      <CampoDocumento defaultValue={cliente?.cpf_cnpj ?? ""} />
+      <CampoDocumento defaultValue={cliente?.cpf_cnpj ?? ""} nascimentoInicial={cliente?.data_nascimento} situacaoInicial={cliente?.cpf_situacao} />
       <Campo rotulo="E-mail" name="email" type="email" defaultValue={cliente?.email ?? ""} />
       <CampoEndereco defaultValue={cliente?.endereco ?? ""} />
       <AreaTexto rotulo="Observações" name="observacoes" defaultValue={cliente?.observacoes ?? ""} className="sm:col-span-2" />

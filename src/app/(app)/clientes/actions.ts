@@ -2,8 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { erroDoBanco, inteiro, texto } from "@/lib/campos";
+import { erroDoBanco, inteiro, marcado, texto } from "@/lib/campos";
 import { conferirDocumento, soDigitos } from "@/lib/documento";
+import { normalizarNascimento } from "@/lib/cpf/consulta";
 import { usuarioAtual } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import type { Resultado } from "@/lib/tipos";
@@ -20,9 +21,9 @@ function dadosCliente(form: FormData) {
 }
 
 export async function salvarCliente(_: Resultado, form: FormData): Promise<Resultado> {
-  await usuarioAtual();
+  const usuario = await usuarioAtual();
   const id = texto(form, "id");
-  const dados = dadosCliente(form);
+  const dados: Record<string, string | null> & ReturnType<typeof dadosCliente> = dadosCliente(form);
   if (!dados.nome) return { erro: "O nome é obrigatório." };
 
   const supabase = await criarClienteServidor();
@@ -39,6 +40,22 @@ export async function salvarCliente(_: Resultado, form: FormData): Promise<Resul
       .limit(5);
     const outro = (iguais ?? []).find((c) => c.id !== id && soDigitos(c.cpf_cnpj ?? "") === doc.digitos);
     if (outro) return { erro: `Esse ${doc.digitos.length === 11 ? "CPF" : "CNPJ"} já está no cadastro de ${outro.nome}.` };
+  }
+
+  // Data de nascimento e registro de quando o cliente foi avisado da consulta de CPF.
+  const nascBruto = texto(form, "data_nascimento");
+  if (nascBruto) {
+    const nasc = normalizarNascimento(nascBruto);
+    if (!nasc) return { erro: "Data de nascimento inválida." };
+    dados.data_nascimento = nasc;
+  }
+  if (marcado(form, "cpf_aviso")) {
+    dados.cpf_aviso_em = new Date().toISOString();
+    dados.cpf_aviso_por = usuario.id;
+    if (texto(form, "cpf_consultado") === "1") {
+      dados.cpf_consultado_em = new Date().toISOString();
+      dados.cpf_situacao = texto(form, "cpf_situacao");
+    }
   }
 
   if (id) {

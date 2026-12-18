@@ -26,6 +26,17 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 
 ## Registro de alterações
 
+### 18/12/2026 — Consulta de CPF com aviso ao cliente (pronta, desligada)
+
+**O que mudou**
+- Migração `20261218000001_cliente_cpf.sql` (testada em PGlite, **ainda não aplicada**): `clientes.data_nascimento`, `cpf_aviso_em`, `cpf_aviso_por`, `cpf_consultado_em`, `cpf_situacao`.
+- No cadastro do cliente: data de nascimento e, para CPF, uma caixa "avisei o cliente que vamos consultar os dados dele pelo CPF e ele concordou". O botão "Consultar CPF" só liga com a caixa marcada e a data preenchida. Devolve nome e situação na Receita, avisa se o titular consta como falecido e se o cliente é menor de 18 (cadastrar o responsável).
+- Ao salvar com a caixa marcada, o sistema grava quando e quem avisou (`cpf_aviso_em`, `cpf_aviso_por`) e a data da consulta.
+- `src/lib/cpf/consulta.ts`: ligação com o CPFHub.io (confere CPF + data de nascimento na Receita). Chave no secret `CPF_API_KEY`. Sem a chave o botão só avisa e o cadastro manual segue.
+
+**Por quê**
+- O dono quer a consulta, sempre com o cliente ciente e com a opção de preencher à mão. O serviço escolhido confere CPF + data de nascimento (o cliente informa) e devolve o nome oficial, em vez de achar o CPF de alguém só pelo nome. Nada foi contratado; falta o dono decidir o serviço.
+
 ### 18/12/2026 — CEP automático e conferência de CPF/CNPJ no cadastro do cliente
 
 **O que mudou**
