@@ -31,9 +31,28 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 **O que mudou**
 - Migração `20261218000004_trava_caixa_fechado.sql`: caixa já fechado só o dono altera, e o saldo inicial/abertura só o dono muda. Fechar o caixa aberto continua igual para dono e atendente. Fecha o achado "atendente adultera o caixa" do teste de invasão.
 
+- Consulta paga de CPF (PR 8) estava sem limite de tentativas: agora usa `dentroDoLimite("consulta", usuario.id)`, o mesmo da placa.
+- Migração `20261218000004` **aplicada no Supabase em 18/12/2026** pelo dono no SQL Editor; conferido: gatilho `travar_caixa_fechado` ativo (e os de mecânico do PR 10 também).
+
 **Pendente**: atendente ainda pode inserir lançamento de saída ligado ao caixa pela API (sangria); precisa de função própria.
 
 **Por quê**: pedido do dono, seguindo o teste de invasão.
+
+### 18/12/2026 — Teste de invasão (revisão de código + teste no site publicado)
+
+**Teste no site publicado (só leitura, sem login)**: todas as rotas internas (`/clientes`, `/os`, `/financeiro`, `/lancamentos/exportar`, `/usuarios`, `/imprimir/...`, `/diagnostico`, `/.env`, `/.git/config`) redirecionam para `/login`; `/o/<token falso>` dá 404; cabeçalhos de segurança e CSP presentes; sem CORS aberto; nenhuma chave secreta nos arquivos JS da tela de login. No Supabase, com a chave pública: as 11 tabelas testadas negam leitura para visitante (erro 42501), a definição da API exige chave secreta, funções internas negam, `os_publica` com token falso devolve nulo, e o **cadastro aberto já está desligado** (`disable_signup: true`). Limite de tentativas de login **não** foi disparado de propósito (testado só pelo código).
+
+**Corrigido no código**
+- `public/sw.js`: telas com dado pessoal/financeiro (`/imprimir`, `/financeiro`, `/lancamentos` incl. CSV, `/usuarios`, `/historico`, `/relatorios`, `/comissoes`, `/configuracoes`, `/caixa`, `/fiscal`, `/compras`, `/balcao`) não vão mais para o cache do aparelho.
+- Login: novo limite por e-mail alvo (`*|email`), contra ataque vindo de vários IPs.
+- CSV de lançamentos: neutraliza fórmula também com espaço/TAB no começo e trata `\r`.
+- `voltar_para` (cadastro de cliente): só aceita caminho interno (fim do redirecionamento aberto).
+- Busca em estoque e lançamentos usa `termoBusca` (mesma limpeza das outras telas).
+- Migração `20261218000003_seguranca_perfis.sql` (**aplicada no Supabase em 18/12/2026** pelo dono no SQL Editor; conferido: gatilhos `travar_mecanico_produtos` e `travar_mecanico_os` ativos): mecânico não altera custo, preço, estoque, desconto, totais nem o token do link pela API.
+
+**Pendente (decisão/trabalho maior)**: atendente pode editar caixas já fechados e lançar saída paga via API (restringir RLS de `caixas`/`lancamentos` e criar função para sangria); `receber_compra` sem teto de parcelas na RPC (usar `least(..., 60)`); link do cliente sem expiração; custo e comissão visíveis à equipe pela API; definir `NEXT_PUBLIC_SITE_URL`; conferir que os bindings de rate limit estão ativos no deploy.
+
+**Por quê**: pedido do dono de testar a segurança do sistema contra invasão.
 
 ### 18/12/2026 — Consulta de CPF com aviso ao cliente (CPFHub)
 

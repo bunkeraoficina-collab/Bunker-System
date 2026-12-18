@@ -3,6 +3,7 @@ import Link from "next/link";
 import { AlertTriangle } from "lucide-react";
 import { Campo, FormAcao } from "@/components/form-acao";
 import { dataHora, moeda, numeroCampo } from "@/lib/formato";
+import { termoBusca } from "@/components/busca";
 import { usuarioAtual } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import type { MovimentoEstoque, Produto } from "@/lib/tipos";
@@ -16,11 +17,11 @@ export default async function PaginaEstoque({ searchParams }: PageProps<"/estoqu
   const u = await usuarioAtual();
   const sp = await searchParams;
   const filtro = sp.filtro === "baixo" ? "baixo" : "todos";
-  const q = typeof sp.q === "string" ? sp.q.trim().slice(0, 60) : "";
+  const q = termoBusca(sp.q);
   const supabase = await criarClienteServidor();
 
   let consulta = supabase.from("produtos").select("*").eq("ativo", true).order("descricao").limit(2000);
-  if (q) consulta = consulta.or(`descricao.ilike.%${q.replace(/[%_,()]/g, " ")}%,codigo.ilike.%${q.replace(/[%_,()]/g, " ")}%`);
+  if (q) consulta = consulta.or(`descricao.ilike.%${q.replace(/_/g, " ")}%,codigo.ilike.%${q.replace(/_/g, " ")}%`);
   const [{ data: produtos }, { data: movs }] = await Promise.all([
     consulta,
     supabase.from("movimentos_estoque").select("*, produtos(descricao)").order("criado_em", { ascending: false }).limit(40),
