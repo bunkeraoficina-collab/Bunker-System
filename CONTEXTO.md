@@ -36,7 +36,7 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 - CSV de lançamentos: neutraliza fórmula também com espaço/TAB no começo e trata `\r`.
 - `voltar_para` (cadastro de cliente): só aceita caminho interno (fim do redirecionamento aberto).
 - Busca em estoque e lançamentos usa `termoBusca` (mesma limpeza das outras telas).
-- Migração `20261218000003_seguranca_perfis.sql` (**não aplicada ainda**, aguarda ok do dono): mecânico não altera custo, preço, estoque, desconto, totais nem o token do link pela API.
+- Migração `20261218000003_seguranca_perfis.sql` (**aplicada no Supabase em 18/12/2026** pelo dono no SQL Editor; conferido: gatilhos `travar_mecanico_produtos` e `travar_mecanico_os` ativos): mecânico não altera custo, preço, estoque, desconto, totais nem o token do link pela API.
 
 **Pendente (decisão/trabalho maior)**: atendente pode editar caixas já fechados e lançar saída paga via API (restringir RLS de `caixas`/`lancamentos` e criar função para sangria); `receber_compra` sem teto de parcelas na RPC (usar `least(..., 60)`); link do cliente sem expiração; custo e comissão visíveis à equipe pela API; definir `NEXT_PUBLIC_SITE_URL`; conferir que os bindings de rate limit estão ativos no deploy.
 
