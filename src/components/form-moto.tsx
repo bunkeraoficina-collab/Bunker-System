@@ -1,4 +1,5 @@
 import { AreaTexto, Campo, FormAcao } from "@/components/form-acao";
+import { BuscarPlaca } from "@/components/buscar-placa";
 import { salvarMoto } from "@/app/(app)/clientes/actions";
 import { placa } from "@/lib/formato";
 import type { Moto } from "@/lib/tipos";
@@ -16,6 +17,7 @@ export function FormMoto({ clienteId, moto }: { clienteId: string; moto?: Moto }
       <input type="hidden" name="cliente_id" value={clienteId} />
       {moto && <input type="hidden" name="id" value={moto.id} />}
       <Campo rotulo="Placa *" name="placa" id={`placa-${id}`} required defaultValue={placa(moto?.placa)} className="uppercase" />
+      <BuscarPlaca sufixo={id} />
       <Campo rotulo="Marca" name="marca" id={`marca-${id}`} defaultValue={moto?.marca ?? ""} placeholder="Honda" />
       <Campo rotulo="Modelo *" name="modelo" id={`modelo-${id}`} required defaultValue={moto?.modelo} placeholder="CG 160 Fan" />
       <Campo rotulo="Ano" name="ano" id={`ano-${id}`} inputMode="numeric" defaultValue={moto?.ano ?? ""} />
