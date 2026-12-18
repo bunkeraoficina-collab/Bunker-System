@@ -1,8 +1,11 @@
 /**
- * Consulta de CPF na Receita Federal por um serviço externo (pago por consulta).
- * Confere CPF + data de nascimento e devolve o nome e a situação cadastral.
- * A chave fica só no servidor: CPF_API_KEY (Cloudflare → Variables and Secrets → Secret).
- * Hoje o serviço configurado é o CPFHub.io; para trocar, mude só este arquivo.
+ * Consulta de CPF por um serviço externo (pago por consulta): hoje o CPF.CNPJ, pacote 7 (CPF B),
+ * que devolve nome completo e data de nascimento a partir do CPF.
+ *
+ * Chave: CPF_API_KEY (Cloudflare → Variables and Secrets → Secret). É o token da conta CPF.CNPJ.
+ * Opcional: CPF_API_PACOTE (padrão 7; o 26 também devolve a situação na Receita, por R$ 0,37).
+ * O token vai no caminho da URL por exigência do serviço: nunca registre essa URL em log.
+ * Para trocar de serviço, mude só este arquivo.
  *
  * LGPD: só consulte depois de avisar o cliente. O dado devolvido é pessoal: não vai para log.
  */
@@ -10,8 +13,8 @@ import { soDigitos } from "@/lib/documento";
 
 export type DadosCpf = {
   nome: string;
-  nascimento: string; // AAAA-MM-DD
-  situacao: string; // REGULAR, SUSPENSA, ...
+  nascimento: string | null; // AAAA-MM-DD
+  situacao: string | null; // só nos pacotes que trazem (REGULAR, SUSPENSA...)
   falecido: boolean;
 };
 
@@ -49,52 +52,67 @@ export function idadeEm(nascimento: string, hoje: string): number {
   return ha - a - (hm < m || (hm === m && hd < d) ? 1 : 0);
 }
 
-export async function consultarCpf(cpf: string, nascimento: string): Promise<RespostaCpf> {
+const ERROS: Record<number, string> = {
+  100: "CPF inválido. Confira os números.",
+  101: "CPF inválido. Confira os números.",
+  102: "CPF não encontrado no serviço. Preencha à mão.",
+  1000: "A chave do serviço está presa a um IP. No painel do CPF.CNPJ, libere para qualquer IP.",
+  1001: "Acabou o saldo da consulta de CPF. Recarregue na conta do CPF.CNPJ.",
+  1002: "A conta do CPF.CNPJ está suspensa ou inativa.",
+  1003: "Esse CPF acabou de ser consultado. Espere 1 minuto.",
+  1004: "O pacote de consulta configurado não está disponível.",
+  1007: "Muitas consultas seguidas. Espere um minuto.",
+  1008: "Muitas consultas seguidas. Espere um minuto.",
+  1010: "Esse CPF não está disponível para consulta. Preencha à mão.",
+};
+
+export async function consultarCpf(cpf: string): Promise<RespostaCpf> {
   const chave = process.env.CPF_API_KEY;
   if (!chave) return { ok: false, mensagem: "A consulta de CPF ainda não foi ligada. Preencha à mão." };
 
   const digitos = soDigitos(cpf);
-  const nasc = normalizarNascimento(nascimento);
-  if (!nasc) return { ok: false, mensagem: "Data de nascimento inválida." };
+  if (digitos.length !== 11) return { ok: false, mensagem: "CPF inválido. Confira os números." };
+  const pacote = /^\d{1,3}$/.test(process.env.CPF_API_PACOTE ?? "") ? process.env.CPF_API_PACOTE : "7";
 
-  const url = process.env.CPF_API_URL ?? "https://api.cpfhub.io/cpf/realtime";
   let resp: Response;
   try {
-    resp = await fetch(url, {
-      method: "POST",
-      headers: { "x-api-key": chave, "Content-Type": "application/json" },
-      body: JSON.stringify({ cpf: digitos, birthDate: nasc }),
+    resp = await fetch(`https://api.cpfcnpj.com.br/${encodeURIComponent(chave)}/${pacote}/${digitos}`, {
+      headers: { Accept: "application/json" },
       signal: AbortSignal.timeout(60_000),
     });
   } catch {
     return { ok: false, mensagem: "Não deu para consultar agora. Preencha à mão." };
   }
 
-  if (resp.status === 400 || resp.status === 422) {
-    return { ok: false, mensagem: "O CPF não confere com essa data de nascimento. Confira os dois." };
-  }
-  if (resp.status === 429) return { ok: false, mensagem: "Muitas consultas seguidas. Espere um minuto." };
-  if (!resp.ok) return { ok: false, mensagem: "O serviço de consulta não respondeu. Preencha à mão." };
-
-  let json: unknown;
+  let json: unknown = null;
   try {
     json = await resp.json();
   } catch {
-    return { ok: false, mensagem: "Resposta inesperada do serviço. Preencha à mão." };
+    /* resposta sem JSON */
   }
-  const raiz = (json ?? {}) as Record<string, unknown>;
-  const o = ((raiz.data ?? raiz) ?? {}) as Record<string, unknown>;
-  const nome = typeof o.name === "string" ? o.name.trim() : "";
-  const situacao = typeof o.situation === "string" ? o.situation.trim().toUpperCase() : "";
+  const o = (json && typeof json === "object" ? json : {}) as Record<string, unknown>;
+
+  if (o.status !== 1) {
+    const codigo = Number(o.erroCodigo);
+    return { ok: false, mensagem: ERROS[codigo] ?? "O serviço de consulta não respondeu. Preencha à mão." };
+  }
+
+  const nome = typeof o.nome === "string" ? o.nome.trim() : "";
   if (!nome) return { ok: false, mensagem: "O serviço não devolveu o nome. Preencha à mão." };
+
+  const situacaoBruta = [o.situacao, o.situacaoReceita, o.situacaoCadastral].find((v) => typeof v === "string" && v.trim()) as
+    | string
+    | undefined;
+  const situacao = situacaoBruta ? situacaoBruta.trim().toUpperCase() : null;
+  const obito = o.obito ?? o.dataObito ?? o.anoObito;
 
   return {
     ok: true,
     dados: {
       nome: nomeProprio(nome),
-      nascimento: nasc,
-      situacao: situacao || "DESCONHECIDA",
-      falecido: situacao === "TITULAR FALECIDO" || (o.deathYear !== null && o.deathYear !== undefined),
+      nascimento: typeof o.nascimento === "string" ? normalizarNascimento(o.nascimento) : null,
+      situacao,
+      falecido: situacao === "TITULAR FALECIDO" || Boolean(obito),
     },
   };
 }

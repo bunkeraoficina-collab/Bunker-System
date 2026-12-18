@@ -10,7 +10,7 @@ export type ResultadoCpf =
   | { ok: false; mensagem: string };
 
 /** Só roda com o aviso ao cliente marcado. Não grava nada: o que vale é o que for salvo no cadastro. */
-export async function consultarDadosDoCpf(cpf: string, nascimento: string, clienteAvisado: boolean): Promise<ResultadoCpf> {
+export async function consultarDadosDoCpf(cpf: string, clienteAvisado: boolean): Promise<ResultadoCpf> {
   await usuarioAtual();
   if (!clienteAvisado) {
     return { ok: false, mensagem: "Avise o cliente que vamos consultar os dados dele pelo CPF e marque a caixa." };
@@ -18,7 +18,7 @@ export async function consultarDadosDoCpf(cpf: string, nascimento: string, clien
   if (!cpfValido(cpf ?? "")) return { ok: false, mensagem: "CPF inválido. Confira os números." };
   if (!consultaCpfAtiva()) return { ok: false, mensagem: "A consulta de CPF ainda não foi ligada. Preencha à mão." };
 
-  const r = await consultarCpf(cpf, nascimento);
+  const r = await consultarCpf(cpf);
   if (!r.ok) return r;
-  return { ok: true, dados: r.dados, menor: idadeEm(r.dados.nascimento, hojeISO()) < 18 };
+  return { ok: true, dados: r.dados, menor: r.dados.nascimento ? idadeEm(r.dados.nascimento, hojeISO()) < 18 : false };
 }

@@ -7,8 +7,8 @@ import { conferirDocumento, mascararDocumento, soDigitos } from "@/lib/documento
 type Props = { defaultValue?: string; nascimentoInicial?: string | null; situacaoInicial?: string | null };
 
 /**
- * CPF / CNPJ com máscara e conferência dos dígitos. Para CPF, também dá para consultar nome e situação
- * na Receita pela data de nascimento, mas só depois de marcar que o cliente foi avisado.
+ * CPF / CNPJ com máscara e conferência dos dígitos. Para CPF, também dá para consultar nome e data de nascimento
+ * pelo CPF, mas só depois de marcar que o cliente foi avisado.
  */
 export function CampoDocumento({ defaultValue, nascimentoInicial, situacaoInicial }: Props) {
   const [valor, setValor] = useState(defaultValue ? mascararDocumento(defaultValue) : "");
@@ -31,17 +31,19 @@ export function CampoDocumento({ defaultValue, nascimentoInicial, situacaoInicia
   function consultar() {
     iniciar(async () => {
       try {
-        const r = await consultarDadosDoCpf(valor, nascimento, avisado);
+        const r = await consultarDadosDoCpf(valor, avisado);
         if (!r.ok) return setAviso({ ok: false, texto: r.mensagem });
         const nome = document.getElementById("nome") as HTMLInputElement | null;
         if (nome) nome.value = r.dados.nome;
-        setSituacao(r.dados.situacao);
+        if (r.dados.nascimento) setNascimento(r.dados.nascimento);
+        setSituacao(r.dados.situacao ?? "");
         setConsultou(true);
-        const regular = r.dados.situacao === "REGULAR";
+        const regular = !r.dados.situacao || r.dados.situacao === "REGULAR";
         setAviso({
           ok: regular && !r.dados.falecido && !r.menor,
           texto:
-            `Nome preenchido. Situação do CPF: ${r.dados.situacao}.` +
+            `Nome${r.dados.nascimento ? " e data de nascimento preenchidos" : " preenchido"}.` +
+            (r.dados.situacao ? ` Situação do CPF: ${r.dados.situacao}.` : "") +
             (r.dados.falecido ? " Titular consta como falecido." : "") +
             (r.menor ? " Cliente menor de 18 anos: cadastre também o responsável." : ""),
         });
@@ -101,12 +103,12 @@ export function CampoDocumento({ defaultValue, nascimentoInicial, situacaoInicia
               className="mt-1 accent-amarelo"
             />
             <span>
-              Avisei o cliente que vamos consultar o nome e a situação do CPF dele na Receita Federal para o cadastro,
+              Avisei o cliente que vamos consultar o nome e a data de nascimento dele pelo CPF para o cadastro,
               e ele concordou. Se ele não quiser, preencha à mão.
             </span>
           </label>
           <div className="mt-2 flex flex-wrap items-center gap-3">
-            <button type="button" onClick={consultar} disabled={pendente || !avisado || !nascimento} className="botao-secundario">
+            <button type="button" onClick={consultar} disabled={pendente || !avisado} className="botao-secundario">
               {pendente ? "Consultando..." : "Consultar CPF"}
             </button>
             {situacao && <span className="text-xs text-apagado">Situação na Receita: {situacao}</span>}
