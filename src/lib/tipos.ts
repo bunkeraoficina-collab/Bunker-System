@@ -32,6 +32,10 @@ export type Cliente = {
   id: string;
   nome: string;
   cpf_cnpj: string | null;
+  data_nascimento: string | null;
+  cpf_aviso_em: string | null;
+  cpf_consultado_em: string | null;
+  cpf_situacao: string | null;
   telefone: string | null;
   email: string | null;
   endereco: string | null;

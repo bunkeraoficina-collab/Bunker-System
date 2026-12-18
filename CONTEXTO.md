@@ -42,6 +42,28 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 
 **Por quê**: pedido do dono de testar a segurança do sistema contra invasão.
 
+### 18/12/2026 — Consulta de CPF com aviso ao cliente (CPFHub)
+
+**O que mudou**
+- Migração `20261218000001_cliente_cpf.sql` (testada em PGlite e já aplicada): `clientes.data_nascimento`, `cpf_aviso_em`, `cpf_aviso_por`, `cpf_consultado_em`, `cpf_situacao`.
+- No cadastro do cliente: data de nascimento e, para CPF, uma caixa "avisei o cliente que vamos consultar o CPF dele e ele concordou". O botão "Consultar CPF" só liga com a caixa marcada e a data de nascimento informada. Confere CPF + data na Receita, preenche o nome, mostra a situação do CPF e avisa se o titular consta como falecido ou se o cliente é menor de 18 (cadastrar o responsável).
+- Ao salvar com a caixa marcada, o sistema grava quando e quem avisou (`cpf_aviso_em`, `cpf_aviso_por`) e a data/situação da consulta.
+- `src/lib/cpf/consulta.ts`: ligação com o CPFHub (`POST https://api.cpfhub.io/cpf/realtime`, cabeçalho `x-api-key`, corpo `cpf` + `birthDate`). Chave no secret `CPF_API_KEY` (só no servidor). Sem a chave o botão só avisa e o cadastro manual segue. `CPF_API_URL` é opcional, para trocar o endereço.
+
+**Por quê**
+- O CPF.CNPJ exige verificação da empresa com certificado e-CNPJ, que a oficina não tem; o dono decidiu testar o CPFHub (plano grátis de 50 créditos/mês; consulta em tempo real = 1,5 crédito). O CPFHub exige CPF + data de nascimento, então o cliente informa a data e o sistema confere; o aviso ao cliente e o registro de quando foi avisado seguem como proteção de LGPD.
+
+### 18/12/2026 — CEP automático e conferência de CPF/CNPJ no cadastro do cliente
+
+**O que mudou**
+- CEP: no cadastro do cliente, o botão "Buscar" preenche rua, bairro, cidade e UF pelo CEP (ViaCEP, com BrasilAPI de reserva; grátis e sem chave). Quem não sabe o CEP procura por UF + cidade + nome da rua e escolhe na lista (até 50). Número e complemento ficam manuais, e o texto final do endereço continua editável. O endereço segue gravado num campo só (`clientes.endereco`), então não houve mudança no banco.
+- CPF/CNPJ: máscara enquanto digita, conferência dos dígitos verificadores, gravação no formato padrão e bloqueio de CPF/CNPJ repetido (mostra de quem é). O bloqueio é feito no servidor ao salvar; não há índice único no banco.
+- Arquivos: `src/lib/cep.ts`, `src/lib/documento.ts`, `src/app/(app)/clientes/cep-actions.ts`, `src/components/campo-endereco.tsx`, `src/components/campo-documento.tsx`.
+
+**Por quê**
+- Pedido do dono. O CEP vem de serviço público, sem custo.
+- Nome e data de nascimento pelo CPF vêm de um serviço pago, descrito na entrada acima.
+
 ### 18/12/2026 — Auditoria de segurança interna
 
 **O que mudou**
