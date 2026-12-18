@@ -70,6 +70,14 @@ export const MENU: GrupoMenu[] = [
         descricao: "Horários marcados, confirmação no WhatsApp e abertura da OS quando a moto chega.",
       },
       {
+        rotulo: "Relacionamento",
+        href: "/relacionamento",
+        icone: "users",
+        fase: 0,
+        perfis: ["dono", "atendente"],
+        descricao: "Clientes sumidos, aniversariantes e devedores, com mensagem pronta no WhatsApp.",
+      },
+      {
         rotulo: "Lembretes",
         href: "/lembretes",
         icone: "bell",

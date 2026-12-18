@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { itensDoChecklist } from "@/lib/checklist";
 import { exigirDono } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
@@ -18,6 +19,13 @@ export default async function PaginaConfiguracoes() {
       <p className="mt-1 mb-6 text-apagado">
         Liga e desliga funções do sistema. Toda mudança aqui fica registrada no histórico.
       </p>
+      <div className="cartao mb-6 flex flex-wrap items-center justify-between gap-3 p-4">
+        <div>
+          <p className="font-medium text-papel">Backup completo</p>
+          <p className="text-sm text-apagado">Baixa um arquivo ZIP com uma planilha (CSV) de clientes, motos, OS, peças, financeiro e o resto. Guarde em lugar seguro: tem dados dos clientes.</p>
+        </div>
+        <Link href="/configuracoes/backup" prefetch={false} className="botao-secundario">Baixar backup</Link>
+      </div>
       <FormularioConfiguracoes
         nomeOficina={String(cfg.nome_oficina ?? "Bunker")}
         checklistAtivo={cfg.checklist_entrada_ativo === true}

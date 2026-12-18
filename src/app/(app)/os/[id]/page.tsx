@@ -138,6 +138,9 @@ export default async function PaginaOS({ params }: PageProps<"/os/[id]">) {
         <a href={`/imprimir/os/${os.id}?modo=cupom`} target="_blank" rel="noreferrer" className="botao-secundario">
           Cupom 80 mm
         </a>
+        <a href={`/imprimir/os/${os.id}?modo=termo`} target="_blank" rel="noreferrer" className="botao-secundario">
+          Termo de consentimento
+        </a>
         <BotaoCopiar valor={linkAprovacao} texto="Copiar link do cliente" />
         {whatsappPronta && (os.situacao === "pronta" || os.situacao === "entregue") && (
           <a href={whatsappPronta} target="_blank" rel="noreferrer" className="botao-secundario">
