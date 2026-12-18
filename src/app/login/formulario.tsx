@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect } from "react";
+import { apagarCopiaLocal } from "@/lib/offline/banco-local";
 import { entrar, type EstadoLogin } from "./actions";
 
 export function FormularioLogin({ aviso }: { aviso?: string }) {
@@ -12,6 +13,8 @@ export function FormularioLogin({ aviso }: { aviso?: string }) {
     if ("caches" in window) {
       caches.keys().then((ks) => ks.filter((k) => k.startsWith("bunker-paginas")).forEach((k) => caches.delete(k)));
     }
+    // A cópia de clientes e motos do modo offline também sai do aparelho.
+    if ("indexedDB" in window) apagarCopiaLocal().catch(() => undefined);
   }, []);
 
   return (

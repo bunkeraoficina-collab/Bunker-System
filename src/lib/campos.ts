@@ -1,7 +1,13 @@
 /** Leitura de campos de formulário para Server Actions. */
 
+/** Maior texto aceito num campo (observações longas cabem; lixo gigante não). */
+const MAXIMO_TEXTO = 5000;
+
 export function texto(form: FormData, chave: string): string | null {
-  const v = String(form.get(chave) ?? "").trim();
+  const bruto = form.get(chave);
+  if (typeof bruto !== "string") return null; // arquivo ou ausente
+  // Tira caracteres de controle (menos quebra de linha e tab) e corta o tamanho.
+  const v = bruto.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").trim().slice(0, MAXIMO_TEXTO);
   return v === "" ? null : v;
 }
 
@@ -34,5 +40,9 @@ export function erroDoBanco(e: { message: string; code?: string } | null): strin
   if (e.code === "23503") return "Não dá para apagar: esse registro está ligado a uma OS ou moto.";
   if (e.code === "23514") return "Algum valor está fora do permitido (negativo ou vazio).";
   if (e.code === "42501") return "Seu perfil não tem permissão para isso.";
-  return e.message;
+  if (e.code === "22P02" || e.code === "22007" || e.code === "22008") return "Algum campo está em formato inválido.";
+  // Mensagens escritas por nós nas funções do banco (raise exception) podem aparecer.
+  if (e.code === "P0001") return e.message;
+  // Qualquer outro erro: não mostrar detalhes internos do banco na tela.
+  return "Não deu para salvar. Confira os dados e tente de novo.";
 }

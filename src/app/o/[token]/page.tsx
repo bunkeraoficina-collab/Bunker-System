@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { BotaoImprimir } from "@/components/botao-imprimir";
 import { data, dataHora, placa } from "@/lib/formato";
 import { criarClienteServidor } from "@/lib/supabase/server";
+import { dentroDoLimite, ipDoPedido } from "@/lib/seguranca/limite";
 import { Avaliacao } from "./avaliacao";
 import { RespostaOrcamento, type ItemPublico } from "./resposta";
 
@@ -39,6 +40,8 @@ const ETAPA_DA_SITUACAO: Record<string, number> = {
 export default async function PaginaOrcamento({ params }: PageProps<"/o/[token]">) {
   const { token } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(token)) notFound();
+  // Quem tenta adivinhar links em sequência é barrado.
+  if (!(await dentroDoLimite("publico", await ipDoPedido()))) notFound();
   const supabase = await criarClienteServidor();
   const { data: os } = await supabase.rpc("os_publica", { p_token: token });
   if (!os) notFound();

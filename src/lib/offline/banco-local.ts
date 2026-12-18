@@ -57,6 +57,13 @@ export const tirarDaFila = (id: string) => operar<undefined>("fila", "readwrite"
 export const lerCache = <T>(chave: string) => operar<T | undefined>("cache", "readonly", (s) => s.get(chave));
 export const gravarCache = (chave: string, valor: unknown) => operar<IDBValidKey>("cache", "readwrite", (s) => s.put(valor, chave));
 
+/** Ao sair: apaga a cópia de clientes e motos guardada no aparelho (a fila de OS fica). */
+export async function apagarCopiaLocal(): Promise<void> {
+  for (const chave of ["clientes", "motos", "atualizado_em"]) {
+    await operar<undefined>("cache", "readwrite", (s) => s.delete(chave));
+  }
+}
+
 /** Próximo número provisório (P-1, P-2...), guardado no próprio aparelho. */
 export async function proximoProvisorio(): Promise<string> {
   const n = ((await lerCache<number>("ultimo_provisorio")) ?? 0) + 1;

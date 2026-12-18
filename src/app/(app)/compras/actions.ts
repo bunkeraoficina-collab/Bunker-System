@@ -83,7 +83,7 @@ export async function receberCompra(_: Resultado, form: FormData): Promise<Resul
     p_pago: marcado(form, "pago"),
     p_forma: forma && LISTA_FORMAS.includes(forma) ? forma : null,
   });
-  if (error) return { erro: error.message };
+  if (error) return { erro: erroDoBanco(error) };
   revalidar(id);
   revalidatePath("/estoque");
   revalidatePath("/lancamentos");

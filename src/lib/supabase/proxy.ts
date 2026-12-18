@@ -5,8 +5,9 @@ import { NextResponse, type NextRequest } from "next/server";
 const ROTAS_PUBLICAS = ["/login", "/o/"];
 
 /** Renova a sessão a cada requisição e manda quem não está logado para /login. */
-export async function atualizarSessao(request: NextRequest) {
-  let response = NextResponse.next({ request });
+export async function atualizarSessao(request: NextRequest, cabecalhos: Headers = request.headers) {
+  const seguir = () => NextResponse.next({ request: { headers: cabecalhos } });
+  let response = seguir();
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -18,7 +19,9 @@ export async function atualizarSessao(request: NextRequest) {
         },
         setAll(cookiesToSet) {
           cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-          response = NextResponse.next({ request });
+          // Repassa os cookies renovados para a página que vai ser montada.
+          cabecalhos.set("cookie", request.cookies.toString());
+          response = seguir();
           cookiesToSet.forEach(({ name, value, options }) =>
             response.cookies.set(name, value, options),
           );
