@@ -26,17 +26,16 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 
 ## Registro de alterações
 
-### 18/12/2026 — Consulta de CPF com aviso ao cliente (CPF.CNPJ)
+### 18/12/2026 — Consulta de CPF com aviso ao cliente (CPFHub)
 
 **O que mudou**
-- Migração `20261218000001_cliente_cpf.sql` (testada em PGlite): `clientes.data_nascimento`, `cpf_aviso_em`, `cpf_aviso_por`, `cpf_consultado_em`, `cpf_situacao`.
-- No cadastro do cliente: data de nascimento e, para CPF, uma caixa "avisei o cliente que vamos consultar os dados dele pelo CPF e ele concordou". O botão "Consultar CPF" só liga com a caixa marcada. Preenche nome e data de nascimento e avisa se o cliente é menor de 18 (cadastrar o responsável). Com um pacote que traz a situação na Receita, também mostra a situação e se o titular consta como falecido.
-- Ao salvar com a caixa marcada, o sistema grava quando e quem avisou (`cpf_aviso_em`, `cpf_aviso_por`) e a data da consulta.
-- `src/lib/cpf/consulta.ts`: ligação com o CPF.CNPJ, pacote 7 (CPF B: nome completo e data de nascimento, R$ 0,25 por consulta). `CPF_API_PACOTE=26` acrescenta a situação na Receita (R$ 0,37). O token vai no caminho da URL por exigência do serviço e nunca é registrado em log. Chave no secret `CPF_API_KEY` (só no servidor). Sem a chave o botão só avisa e o cadastro manual segue.
-- O erro 1000 do serviço (token preso a um IP) pede liberar a chave para qualquer IP no painel do CPF.CNPJ, porque o Worker não tem IP fixo.
+- Migração `20261218000001_cliente_cpf.sql` (testada em PGlite e já aplicada): `clientes.data_nascimento`, `cpf_aviso_em`, `cpf_aviso_por`, `cpf_consultado_em`, `cpf_situacao`.
+- No cadastro do cliente: data de nascimento e, para CPF, uma caixa "avisei o cliente que vamos consultar o CPF dele e ele concordou". O botão "Consultar CPF" só liga com a caixa marcada e a data de nascimento informada. Confere CPF + data na Receita, preenche o nome, mostra a situação do CPF e avisa se o titular consta como falecido ou se o cliente é menor de 18 (cadastrar o responsável).
+- Ao salvar com a caixa marcada, o sistema grava quando e quem avisou (`cpf_aviso_em`, `cpf_aviso_por`) e a data/situação da consulta.
+- `src/lib/cpf/consulta.ts`: ligação com o CPFHub (`POST https://api.cpfhub.io/cpf/realtime`, cabeçalho `x-api-key`, corpo `cpf` + `birthDate`). Chave no secret `CPF_API_KEY` (só no servidor). Sem a chave o botão só avisa e o cadastro manual segue. `CPF_API_URL` é opcional, para trocar o endereço.
 
 **Por quê**
-- O dono quer a consulta, sempre com o cliente ciente e com a opção de preencher à mão, e escolheu o CPF.CNPJ. Esse modo consulta só pelo CPF, então o aviso ao cliente e o registro de quando foi avisado são a proteção de LGPD do sistema.
+- O CPF.CNPJ exige verificação da empresa com certificado e-CNPJ, que a oficina não tem; o dono decidiu testar o CPFHub (plano grátis de 50 créditos/mês; consulta em tempo real = 1,5 crédito). O CPFHub exige CPF + data de nascimento, então o cliente informa a data e o sistema confere; o aviso ao cliente e o registro de quando foi avisado seguem como proteção de LGPD.
 
 ### 18/12/2026 — CEP automático e conferência de CPF/CNPJ no cadastro do cliente
 
