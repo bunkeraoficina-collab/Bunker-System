@@ -26,6 +26,18 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 
 ## Registro de alterações
 
+### 18/12/2026 — Catálogo do OficinaSystem, grupo 1: OS, quadro, clientes e motos
+
+**O que mudou**
+- Comparação do catálogo do OficinaSystem com o código: `comparacao/oficinasystem-vs-bunker.md` na pasta de arquivos do projeto. Dividida em 4 grupos de PRs (OS/clientes, produtos/estoque, caixa/financeiro, relacionamento/relatórios/segurança).
+- Migração `20261218000005_os_clientes_dia_a_dia.sql` (sem tabela nova, só colunas; RLS e histórico já valem): `clientes.ativo`, `como_conheceu`, `indicado_por`; `ordens_servico.km_saida` e `observacao_interna`; o km da moto passa a considerar também o km de saída. **A aplicar pelo dono no SQL Editor antes de publicar este PR.**
+- Clientes: inativar/reativar (some da lista, da busca de nova OS, do cache offline, da agenda e do balcão; histórico fica) e lista com botão "Ver inativos"; campos "Como nos conheceu" e "Quem indicou".
+- Motos: "Trocar dono" pelo CPF/CNPJ do novo dono; as OS antigas continuam ligadas à moto.
+- OS: km na saída; observação interna (não sai na impressão); impressões novas além do PDF completo: folha da bancada (sem valores, com caixas de diagnóstico e serviços executados), só o total e cupom de 80 mm (térmica).
+- Quadro: alerta quando há OS em orçamento/aguardando aprovação há 15 dias ou mais, e o dono pode arquivar (cancelar) em lote as com mais de N dias.
+
+**Por quê**: pedido do dono de aplicar as funções do catálogo do OficinaSystem. O aviso "moto pronta" por WhatsApp já existia.
+
 ### 18/12/2026 — Trava de caixa fechado
 
 **O que mudou**

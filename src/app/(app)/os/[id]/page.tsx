@@ -117,6 +117,15 @@ export default async function PaginaOS({ params }: PageProps<"/os/[id]">) {
         <a href={`/imprimir/os/${os.id}`} target="_blank" rel="noreferrer" className="botao-secundario">
           <Printer size={16} aria-hidden /> Imprimir / PDF
         </a>
+        <a href={`/imprimir/os/${os.id}?modo=sem_valor`} target="_blank" rel="noreferrer" className="botao-secundario">
+          Folha da bancada
+        </a>
+        <a href={`/imprimir/os/${os.id}?modo=total`} target="_blank" rel="noreferrer" className="botao-secundario">
+          Só o total
+        </a>
+        <a href={`/imprimir/os/${os.id}?modo=cupom`} target="_blank" rel="noreferrer" className="botao-secundario">
+          Cupom 80 mm
+        </a>
         <BotaoCopiar valor={linkAprovacao} texto="Copiar link do cliente" />
         {whatsappPronta && (os.situacao === "pronta" || os.situacao === "entregue") && (
           <a href={whatsappPronta} target="_blank" rel="noreferrer" className="botao-secundario">
@@ -360,10 +369,12 @@ export default async function PaginaOS({ params }: PageProps<"/os/[id]">) {
             </select>
           </div>
           <Campo rotulo="Km na entrada" name="km_entrada" inputMode="numeric" defaultValue={os.km_entrada ?? ""} />
+          <Campo rotulo="Km na saída" name="km_saida" inputMode="numeric" defaultValue={os.km_saida ?? ""} />
           <Campo rotulo="Previsão" name="previsao" type="date" defaultValue={os.previsao ?? ""} />
           <AreaTexto rotulo="Defeito relatado" name="defeito_relatado" defaultValue={os.defeito_relatado ?? ""} className="sm:col-span-2" />
           <AreaTexto rotulo="Diagnóstico" name="diagnostico" defaultValue={os.diagnostico ?? ""} className="sm:col-span-2" />
-          <AreaTexto rotulo="Observações" name="observacoes" defaultValue={os.observacoes ?? ""} className="sm:col-span-3" />
+          <AreaTexto rotulo="Observações (saem na impressão)" name="observacoes" defaultValue={os.observacoes ?? ""} className="sm:col-span-2" />
+          <AreaTexto rotulo="Observação interna (não sai na impressão)" name="observacao_interna" defaultValue={os.observacao_interna ?? ""} className="sm:col-span-2" />
           <Campo rotulo="Desconto (R$)" name="desconto" inputMode="decimal" defaultValue={numeroCampo(os.desconto)} />
         </FormAcao>
       </section>

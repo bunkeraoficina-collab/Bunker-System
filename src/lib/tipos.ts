@@ -36,6 +36,9 @@ export type Cliente = {
   cpf_aviso_em: string | null;
   cpf_consultado_em: string | null;
   cpf_situacao: string | null;
+  ativo?: boolean;
+  como_conheceu?: string | null;
+  indicado_por?: string | null;
   telefone: string | null;
   email: string | null;
   endereco: string | null;
@@ -98,6 +101,8 @@ export type OrdemServico = {
   defeito_relatado: string | null;
   diagnostico: string | null;
   observacoes: string | null;
+  km_saida?: number | null;
+  observacao_interna?: string | null;
   previsao: string | null;
   aberta_em: string;
   finalizada_em: string | null;

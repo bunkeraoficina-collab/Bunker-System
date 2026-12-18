@@ -35,7 +35,7 @@ export default async function PaginaAgenda({ searchParams }: PageProps<"/agenda"
   const supabase = await criarClienteServidor();
   const [{ data }, { data: clientes }, mecanicos] = await Promise.all([
     supabase.from("agendamentos").select("*").gte("inicio", `${segunda}T00:00:00-03:00`).lt("inicio", `${somarDias(segunda, 7)}T00:00:00-03:00`).order("inicio"),
-    supabase.from("clientes").select("id, nome").order("nome").limit(3000),
+    supabase.from("clientes").select("id, nome").eq("ativo", true).order("nome").limit(3000),
     listarMecanicos(),
   ]);
   const ags = (data ?? []) as Agendamento[];

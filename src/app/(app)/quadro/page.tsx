@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Plus } from "lucide-react";
 import { BotaoAcao } from "@/components/botao-acao";
+import { FormAcao } from "@/components/form-acao";
 import { filtroBuscaOS, SELECT_RESUMO } from "@/lib/consultas-os";
 import { listarMecanicos } from "@/lib/equipe";
 import { diasDesde, hoje, inicioDoPeriodo, moeda, placa, PROXIMA, SITUACOES } from "@/lib/formato";
 import { usuarioAtual } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import type { OSResumo, SituacaoOS } from "@/lib/tipos";
-import { mudarSituacao } from "../os/actions";
+import { arquivarParadas, mudarSituacao } from "../os/actions";
 
 export const metadata: Metadata = { title: "Quadro da oficina" };
 
@@ -21,6 +22,9 @@ const COLUNAS: SituacaoOS[] = [
   "pronta",
   "entregue",
 ];
+
+/** Orçamento sem andar há este tempo vira alerta no quadro. */
+const DIAS_PARADA = 15;
 
 const PERIODOS = [
   { valor: "1", rotulo: "Hoje" },
@@ -65,7 +69,7 @@ function Cartao({ o }: { o: OSResumo }) {
 }
 
 export default async function Quadro({ searchParams }: PageProps<"/quadro">) {
-  await usuarioAtual();
+  const usuario = await usuarioAtual();
   const sp = await searchParams;
   const dias = PERIODOS.some((p) => p.valor === sp.dias) ? Number(sp.dias) : 7;
   const mecanico = typeof sp.mecanico === "string" ? sp.mecanico : "";
@@ -97,6 +101,10 @@ export default async function Quadro({ searchParams }: PageProps<"/quadro">) {
   const porColuna = Object.fromEntries(COLUNAS.map((c) => [c, todas.filter((o) => o.situacao === c)])) as Record<SituacaoOS, OSResumo[]>;
   const dentro = todas.filter((o) => SITUACOES[o.situacao].dentro);
   const fora = porColuna.entregue;
+  // Orçamento esquecido: sem resposta há muito tempo (o dono pode arquivar tudo de uma vez).
+  const paradas = todas.filter(
+    (o) => (o.situacao === "orcamento" || o.situacao === "aguardando_aprovacao") && diasDesde(o.aberta_em) >= DIAS_PARADA,
+  );
   const valorDentro = dentro.reduce((t, o) => t + Number(o.total_liquido), 0);
 
   return (
@@ -126,6 +134,23 @@ export default async function Quadro({ searchParams }: PageProps<"/quadro">) {
           <p className="text-sm text-apagado">{PERIODOS.find((p) => Number(p.valor) === dias)?.rotulo.toLowerCase()}</p>
         </div>
       </div>
+
+      {paradas.length > 0 && (
+        <div className="mt-4 rounded-lg border border-ferrugem/60 bg-ferrugem/10 p-4">
+          <p className="text-papel">
+            <b>{paradas.length}</b> {paradas.length === 1 ? "OS está" : "OS estão"} em orçamento ou aguardando aprovação há {DIAS_PARADA} dias ou mais
+            (a mais antiga tem {Math.max(...paradas.map((o) => diasDesde(o.aberta_em)))} dias). Ligue para o cliente ou arquive.
+          </p>
+          {usuario.perfil === "dono" && (
+            <FormAcao acao={arquivarParadas} botao="Arquivar paradas" enviando="Arquivando..." botaoClasse="botao-secundario" className="mt-3 flex flex-wrap items-end gap-3">
+              <div>
+                <label className="rotulo" htmlFor="dias-arquivar">Arquivar as com mais de (dias)</label>
+                <input id="dias-arquivar" name="dias" inputMode="numeric" defaultValue="60" className="campo w-32" />
+              </div>
+            </FormAcao>
+          )}
+        </div>
+      )}
 
       <form className="mt-4 flex flex-wrap items-end gap-3">
         <div className="min-w-48 flex-1">

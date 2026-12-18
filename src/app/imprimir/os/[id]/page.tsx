@@ -11,9 +11,13 @@ import type { Cliente, ItemOS, Moto, OrdemServico } from "@/lib/tipos";
 export const metadata: Metadata = { title: "Imprimir OS" };
 
 /** Folha da OS para imprimir ou salvar em PDF (orçamento, entrada ou entrega). */
-export default async function ImprimirOS({ params }: PageProps<"/imprimir/os/[id]">) {
+export default async function ImprimirOS({ params, searchParams }: PageProps<"/imprimir/os/[id]">) {
   await usuarioAtual();
   const { id } = await params;
+  const sp = await searchParams;
+  // completa (padrão), sem_valor (bancada), total (só o total) ou cupom (térmica 80 mm).
+  const modo = sp.modo === "sem_valor" || sp.modo === "total" || sp.modo === "cupom" ? sp.modo : "completa";
+  const mostraPrecos = modo === "completa" || modo === "cupom";
   const supabase = await criarClienteServidor();
   const { data: os } = await supabase.from("ordens_servico").select("*").eq("id", id).maybeSingle<OrdemServico>();
   if (!os) notFound();
@@ -29,6 +33,46 @@ export default async function ImprimirOS({ params }: PageProps<"/imprimir/os/[id
   const aprovados = lista.filter((i) => i.situacao === "aprovado");
   const recusados = lista.filter((i) => i.situacao === "recusado");
   const checklist = os.checklist;
+
+  if (modo === "cupom") {
+    return (
+      <div className="min-h-screen bg-white font-mono text-neutral-900">
+        <style>{`@page { size: 80mm auto; margin: 3mm; }`}</style>
+        <div className="mx-auto w-[302px] p-2 text-[11px] leading-tight print:w-full print:p-0">
+          <div className="mb-2 flex justify-end print:hidden">
+            <BotaoImprimir className="inline-flex items-center gap-2 rounded-md bg-amber-500 px-4 py-2 font-sans font-semibold" />
+          </div>
+          <p className="text-center text-sm font-bold uppercase">{String(conf.nome_oficina ?? "Bunker")}</p>
+          {typeof conf.dados_oficina === "string" && <p className="whitespace-pre-line text-center">{conf.dados_oficina}</p>}
+          <p className="my-2 border-y border-dashed border-neutral-900 py-1 text-center font-bold">COMPROVANTE DE ENTREGA</p>
+          <p>OS #{os.numero} · {SITUACOES[os.situacao].rotulo}</p>
+          <p>Entrada {dataHora(os.aberta_em)}</p>
+          {os.finalizada_em && <p>Saída {dataHora(os.finalizada_em)}</p>}
+          <p className="mt-1">Cliente: {cliente?.nome}</p>
+          {cliente?.telefone && <p>Tel.: {cliente.telefone}</p>}
+          <p>Moto: {placa(moto?.placa)} {[moto?.marca, moto?.modelo, moto?.ano].filter(Boolean).join(" ")}</p>
+          {os.km_entrada !== null && <p>Km entrada {os.km_entrada.toLocaleString("pt-BR")}{os.km_saida != null ? ` · saída ${os.km_saida.toLocaleString("pt-BR")}` : ""}</p>}
+          <div className="mt-2 border-t border-dashed border-neutral-900 pt-1">
+            {aprovados.map((i) => (
+              <div key={i.id} className="mb-1">
+                <p>{i.descricao}</p>
+                <p className="flex justify-between"><span>{numeroCampo(i.quantidade)} x {moeda(i.valor_unitario)}</span><span>{moeda(i.quantidade * i.valor_unitario)}</span></p>
+              </div>
+            ))}
+          </div>
+          <div className="border-t border-dashed border-neutral-900 pt-1">
+            <p className="flex justify-between"><span>Subtotal</span><span>{moeda(os.total_bruto)}</span></p>
+            {Number(os.desconto) > 0 && <p className="flex justify-between"><span>Desconto</span><span>-{moeda(os.desconto)}</span></p>}
+            <p className="flex justify-between text-sm font-bold"><span>TOTAL</span><span>{moeda(os.total_liquido)}</span></p>
+          </div>
+          {os.observacoes && <p className="mt-2">Obs.: {os.observacoes}</p>}
+          <div className="mt-8 border-t border-neutral-900 pt-1 text-center">Cliente</div>
+          <div className="mt-6 border-t border-neutral-900 pt-1 text-center">{String(conf.nome_oficina ?? "Bunker")}</div>
+          <p className="mt-3 text-center text-[10px]">{typeof conf.termos_os === "string" ? conf.termos_os : ""}</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-white text-neutral-900">
@@ -47,6 +91,7 @@ export default async function ImprimirOS({ params }: PageProps<"/imprimir/os/[id
           </div>
           <div className="text-right">
             <p className="font-display text-2xl font-extrabold">OS #{os.numero}</p>
+            {modo === "sem_valor" && <p className="text-xs font-bold uppercase">Folha da bancada</p>}
             <p className="text-xs uppercase">{SITUACOES[os.situacao].rotulo}</p>
             <p className="text-xs text-neutral-600">Entrada {dataHora(os.aberta_em)}</p>
             {os.previsao && <p className="text-xs text-neutral-600">Previsão {data(os.previsao)}</p>}
@@ -66,6 +111,7 @@ export default async function ImprimirOS({ params }: PageProps<"/imprimir/os/[id
             <p className="font-semibold">{placa(moto?.placa)} · {[moto?.marca, moto?.modelo, moto?.ano].filter(Boolean).join(" ")}</p>
             {moto?.cor && <p>Cor {moto.cor}</p>}
             {os.km_entrada !== null && <p>Km na entrada {os.km_entrada.toLocaleString("pt-BR")}</p>}
+            {os.km_saida != null && <p>Km na saída {os.km_saida.toLocaleString("pt-BR")}</p>}
             {mec && <p>Mecânico {mec.nome}</p>}
           </div>
         </section>
@@ -82,8 +128,8 @@ export default async function ImprimirOS({ params }: PageProps<"/imprimir/os/[id
             <tr className="border-b border-neutral-900 text-left text-xs uppercase">
               <th className="py-1">Item</th>
               <th className="py-1 text-right">Qtd.</th>
-              <th className="py-1 text-right">Valor un.</th>
-              <th className="py-1 text-right">Total</th>
+              {mostraPrecos && <th className="py-1 text-right">Valor un.</th>}
+              {mostraPrecos && <th className="py-1 text-right">Total</th>}
             </tr>
           </thead>
           <tbody>
@@ -91,19 +137,29 @@ export default async function ImprimirOS({ params }: PageProps<"/imprimir/os/[id
               <tr key={i.id} className="border-b border-neutral-200">
                 <td className="py-1">{i.descricao} <span className="text-xs text-neutral-500">({i.tipo === "peca" ? "peça" : "serviço"})</span></td>
                 <td className="py-1 text-right font-mono">{numeroCampo(i.quantidade)}</td>
-                <td className="py-1 text-right font-mono">{moeda(i.valor_unitario)}</td>
-                <td className="py-1 text-right font-mono">{moeda(i.quantidade * i.valor_unitario)}</td>
+                {mostraPrecos && <td className="py-1 text-right font-mono">{moeda(i.valor_unitario)}</td>}
+                {mostraPrecos && <td className="py-1 text-right font-mono">{moeda(i.quantidade * i.valor_unitario)}</td>}
               </tr>
             ))}
           </tbody>
+          {modo !== "sem_valor" && (
           <tfoot className="font-mono">
-            <tr><td colSpan={3} className="pt-2 text-right">Subtotal</td><td className="pt-2 text-right">{moeda(os.total_bruto)}</td></tr>
-            {Number(os.desconto) > 0 && <tr><td colSpan={3} className="text-right">Desconto</td><td className="text-right">-{moeda(os.desconto)}</td></tr>}
-            <tr className="text-base font-bold"><td colSpan={3} className="text-right font-sans">Total</td><td className="text-right">{moeda(os.total_liquido)}</td></tr>
+            <tr><td colSpan={mostraPrecos ? 3 : 1} className="pt-2 text-right">Subtotal</td><td className="pt-2 text-right">{moeda(os.total_bruto)}</td></tr>
+            {Number(os.desconto) > 0 && <tr><td colSpan={mostraPrecos ? 3 : 1} className="text-right">Desconto</td><td className="text-right">-{moeda(os.desconto)}</td></tr>}
+            <tr className="text-base font-bold"><td colSpan={mostraPrecos ? 3 : 1} className="text-right font-sans">Total</td><td className="text-right">{moeda(os.total_liquido)}</td></tr>
           </tfoot>
+          )}
         </table>
 
-        {recusados.length > 0 && (
+        {modo === "sem_valor" && (
+          <section className="mt-4 space-y-3">
+            {os.observacao_interna && <p className="text-xs"><b>Observação interna:</b> {os.observacao_interna}</p>}
+            <div className="h-24 rounded border border-neutral-400 p-2 text-xs text-neutral-500">Diagnóstico técnico</div>
+            <div className="h-24 rounded border border-neutral-400 p-2 text-xs text-neutral-500">Serviços executados</div>
+          </section>
+        )}
+
+        {modo !== "sem_valor" && recusados.length > 0 && (
           <p className="mt-3 text-xs text-neutral-600">
             <b>Não aprovados pelo cliente:</b> {recusados.map((i) => `${i.descricao} (${moeda(i.quantidade * i.valor_unitario)})`).join("; ")}
           </p>
