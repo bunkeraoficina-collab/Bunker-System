@@ -34,7 +34,9 @@ export async function salvarCliente(_: Resultado, form: FormData): Promise<Resul
 
   const { data, error } = await supabase.from("clientes").insert(dados).select("id").single();
   if (error) return { erro: erroDoBanco(error) };
-  const destino = texto(form, "voltar_para");
+  const pedido = texto(form, "voltar_para");
+  // Só caminhos do próprio sistema (nada de https://... ou //site).
+  const destino = pedido && /^\/(?![\/\\])/.test(pedido) ? pedido : null;
   redirect(destino ? `${destino}${destino.includes("?") ? "&" : "?"}cliente=${data.id}` : `/clientes/${data.id}`);
 }
 

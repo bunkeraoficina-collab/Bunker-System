@@ -7,6 +7,7 @@ import { FormLancamento } from "@/components/form-lancamento";
 import { FORMAS, hojeISO, limitesDoMes } from "@/lib/dinheiro";
 import { listasFinanceiro, situacaoLancamento } from "@/lib/financeiro";
 import { data, moeda, numeroCampo } from "@/lib/formato";
+import { termoBusca } from "@/components/busca";
 import { exigirDono } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import type { Lancamento } from "@/lib/tipos";
@@ -144,7 +145,7 @@ export default async function PaginaLancamentos({ searchParams }: PageProps<"/la
   if (situacao === "aberto") consulta = consulta.is("pago_em", null);
   if (situacao === "atrasado") consulta = consulta.is("pago_em", null).lt("vencimento", hoje);
   if (categoria) consulta = consulta.eq("categoria_id", categoria);
-  if (q) consulta = consulta.ilike("descricao", `%${q.replace(/[%_,()]/g, " ")}%`);
+  if (q) consulta = consulta.ilike("descricao", `%${termoBusca(q).replace(/_/g, " ")}%`);
   const { data: linhas } = await consulta;
   const lista = (linhas ?? []) as Lancamento[];
 
