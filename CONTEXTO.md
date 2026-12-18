@@ -26,16 +26,17 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 
 ## Registro de alterações
 
-### 18/12/2026 — Consulta de CPF com aviso ao cliente (pronta, desligada)
+### 18/12/2026 — Consulta de CPF com aviso ao cliente (CPF.CNPJ)
 
 **O que mudou**
-- Migração `20261218000001_cliente_cpf.sql` (testada em PGlite, **ainda não aplicada**): `clientes.data_nascimento`, `cpf_aviso_em`, `cpf_aviso_por`, `cpf_consultado_em`, `cpf_situacao`.
-- No cadastro do cliente: data de nascimento e, para CPF, uma caixa "avisei o cliente que vamos consultar os dados dele pelo CPF e ele concordou". O botão "Consultar CPF" só liga com a caixa marcada e a data preenchida. Devolve nome e situação na Receita, avisa se o titular consta como falecido e se o cliente é menor de 18 (cadastrar o responsável).
+- Migração `20261218000001_cliente_cpf.sql` (testada em PGlite): `clientes.data_nascimento`, `cpf_aviso_em`, `cpf_aviso_por`, `cpf_consultado_em`, `cpf_situacao`.
+- No cadastro do cliente: data de nascimento e, para CPF, uma caixa "avisei o cliente que vamos consultar os dados dele pelo CPF e ele concordou". O botão "Consultar CPF" só liga com a caixa marcada. Preenche nome e data de nascimento e avisa se o cliente é menor de 18 (cadastrar o responsável). Com um pacote que traz a situação na Receita, também mostra a situação e se o titular consta como falecido.
 - Ao salvar com a caixa marcada, o sistema grava quando e quem avisou (`cpf_aviso_em`, `cpf_aviso_por`) e a data da consulta.
-- `src/lib/cpf/consulta.ts`: ligação com o CPFHub.io (confere CPF + data de nascimento na Receita). Chave no secret `CPF_API_KEY`. Sem a chave o botão só avisa e o cadastro manual segue.
+- `src/lib/cpf/consulta.ts`: ligação com o CPF.CNPJ, pacote 7 (CPF B: nome completo e data de nascimento, R$ 0,25 por consulta). `CPF_API_PACOTE=26` acrescenta a situação na Receita (R$ 0,37). O token vai no caminho da URL por exigência do serviço e nunca é registrado em log. Chave no secret `CPF_API_KEY` (só no servidor). Sem a chave o botão só avisa e o cadastro manual segue.
+- O erro 1000 do serviço (token preso a um IP) pede liberar a chave para qualquer IP no painel do CPF.CNPJ, porque o Worker não tem IP fixo.
 
 **Por quê**
-- O dono quer a consulta, sempre com o cliente ciente e com a opção de preencher à mão. O serviço escolhido confere CPF + data de nascimento (o cliente informa) e devolve o nome oficial, em vez de achar o CPF de alguém só pelo nome. Nada foi contratado; falta o dono decidir o serviço.
+- O dono quer a consulta, sempre com o cliente ciente e com a opção de preencher à mão, e escolheu o CPF.CNPJ. Esse modo consulta só pelo CPF, então o aviso ao cliente e o registro de quando foi avisado são a proteção de LGPD do sistema.
 
 ### 18/12/2026 — CEP automático e conferência de CPF/CNPJ no cadastro do cliente
 
@@ -46,7 +47,18 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 
 **Por quê**
 - Pedido do dono. O CEP vem de serviço público, sem custo.
-- Preencher nome e data de nascimento a partir do CPF **não foi feito**: não existe consulta gratuita e legal que faça isso, e puxar dados pessoais de terceiros sem consentimento esbarra na LGPD. Nenhum serviço pago de consulta de CPF foi integrado ou contratado.
+- Nome e data de nascimento pelo CPF vêm de um serviço pago, descrito na entrada acima.
+
+### 17/12/2026 — Buscar moto pela placa
+
+**O que mudou**
+- Botão "Buscar pela placa" no cadastro da moto: preenche marca, modelo, ano e cor, e os campos continuam editáveis. Primeiro procura nas motos já cadastradas (grátis); só depois chama o serviço pago.
+- `src/lib/placa/consulta.ts`: ligação com o SimplesAPI (R$ 0,10 por consulta, sem mensalidade). Para trocar de serviço, mexe só nesse arquivo.
+- A chave é o secret `PLACA_API_KEY` (só no servidor). Sem a chave, o botão avisa e o cadastro manual segue como antes.
+- Só chegam marca, modelo, ano e cor. Não pedimos nem guardamos dados de dono.
+
+**Por quê**
+- Pedido do dono: identificar o veículo automaticamente pela placa. Nada foi contratado; falta o dono decidir o serviço e criar a conta.
 
 ### 17/12/2026 — Login/sessão como middleware (edge) por causa do erro 500 na Cloudflare
 
