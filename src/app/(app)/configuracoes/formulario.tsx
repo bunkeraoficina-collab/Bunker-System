@@ -12,6 +12,7 @@ type Props = {
   itensChecklist: string[];
   garantiaDias: number;
   revisaoMeses: number;
+  bloquearEstoqueNegativo: boolean;
 };
 
 function Chave({ nome, titulo, texto, ligado }: { nome: string; titulo: string; texto: string; ligado: boolean }) {
@@ -26,7 +27,7 @@ function Chave({ nome, titulo, texto, ligado }: { nome: string; titulo: string; 
   );
 }
 
-export function FormularioConfiguracoes({ nomeOficina, checklistAtivo, fotosAtivo, dadosOficina, termosOS, itensChecklist, garantiaDias, revisaoMeses }: Props) {
+export function FormularioConfiguracoes({ nomeOficina, checklistAtivo, fotosAtivo, dadosOficina, termosOS, itensChecklist, garantiaDias, revisaoMeses, bloquearEstoqueNegativo }: Props) {
   const [r, acao, salvando] = useActionState<Resultado, FormData>(salvarConfiguracoes, {});
 
   return (
@@ -66,6 +67,12 @@ export function FormularioConfiguracoes({ nomeOficina, checklistAtivo, fotosAtiv
         <label className="rotulo" htmlFor="checklist_itens">Itens do checklist (um por linha)</label>
         <textarea id="checklist_itens" name="checklist_itens" rows={6} defaultValue={itensChecklist.join("\n")} className="campo" />
       </div>
+      <Chave
+        nome="bloquear_estoque_negativo"
+        titulo="Bloquear saída maior que o estoque"
+        texto="Com isso ligado, o sistema não deixa vender nem entregar OS com peça sem saldo. Desligado, o saldo pode ficar negativo."
+        ligado={bloquearEstoqueNegativo}
+      />
       <Chave
         nome="fotos_os_ativo"
         titulo="Fotos na OS"

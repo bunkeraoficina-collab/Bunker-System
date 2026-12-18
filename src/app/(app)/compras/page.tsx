@@ -24,7 +24,7 @@ export default async function PaginaCompras() {
 
   return (
     <div className="mx-auto max-w-5xl">
-      <h1 className="titulo-pagina">Compras</h1>
+      <div className="flex flex-wrap items-end justify-between gap-3"><h1 className="titulo-pagina">Compras</h1><Link href="/compras/sugestoes" className="botao-secundario">Lista de compras sugerida</Link></div>
       <p className="mt-1 text-apagado">Monte o pedido, e quando as peças chegarem clique em receber: entra no estoque, atualiza o custo e vira conta a pagar.</p>
 
       <FormAcao acao={criarCompra} className="cartao mt-6 grid gap-3 p-4 sm:grid-cols-4" botao="Nova compra" enviando="Criando...">

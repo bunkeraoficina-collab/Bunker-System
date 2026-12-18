@@ -11,7 +11,7 @@ import { ajustarEstoque } from "./actions";
 
 export const metadata: Metadata = { title: "Estoque" };
 
-const ORIGEM = { os: "OS", compra: "Compra", ajuste: "Ajuste", balcao: "Balcão" };
+const ORIGEM = { os: "OS", compra: "Compra", ajuste: "Ajuste", balcao: "Balcão", devolucao: "Devolução" };
 
 export default async function PaginaEstoque({ searchParams }: PageProps<"/estoque">) {
   const u = await usuarioAtual();
@@ -51,6 +51,7 @@ export default async function PaginaEstoque({ searchParams }: PageProps<"/estoqu
         <input name="q" defaultValue={q} placeholder="Buscar peça ou código" className="campo max-w-sm" aria-label="Buscar peça" />
         {filtro === "baixo" && <input type="hidden" name="filtro" value="baixo" />}
         <button className="botao" type="submit">Buscar</button>
+        <Link href="/compras/sugestoes" className="botao-secundario">Lista de compras sugerida</Link>
         <Link href="/estoque" className={filtro === "todos" ? "botao-secundario border-amarelo" : "botao-secundario"}>Todas</Link>
         <Link href="/estoque?filtro=baixo" className={filtro === "baixo" ? "botao-secundario border-amarelo" : "botao-secundario"}>Comprar (abaixo do mínimo)</Link>
       </form>
@@ -72,7 +73,7 @@ export default async function PaginaEstoque({ searchParams }: PageProps<"/estoqu
               const baixo = Number(p.estoque_minimo) > 0 && Number(p.estoque_atual) <= Number(p.estoque_minimo);
               return (
                 <tr key={p.id}>
-                  <td className="px-3 py-2 text-papel">{p.descricao} {p.codigo && <span className="font-mono text-xs text-apagado">{p.codigo}</span>}</td>
+                  <td className="px-3 py-2 text-papel">{p.descricao} {p.codigo && <span className="font-mono text-xs text-apagado">{p.codigo}</span>} {p.localizacao && <span className="rounded bg-parede px-1.5 text-xs text-apagado">{p.localizacao}</span>}</td>
                   <td className={`px-3 py-2 text-right font-mono ${baixo ? "text-ferrugem" : Number(p.estoque_atual) < 0 ? "text-ferrugem" : "text-papel"}`}>{numeroCampo(p.estoque_atual) || 0}</td>
                   <td className="px-3 py-2 text-right font-mono text-apagado">{numeroCampo(p.estoque_minimo) || 0}</td>
                   {ehDono && <td className="px-3 py-2 text-right font-mono">{moeda(p.custo)}</td>}
@@ -102,6 +103,8 @@ export default async function PaginaEstoque({ searchParams }: PageProps<"/estoqu
                   <option value="contagem">Contei e tem (saldo final)</option>
                   <option value="entrada">Entrada (+)</option>
                   <option value="saida">Saída / perda (−)</option>
+                  <option value="devolucao_cliente">Devolução do cliente (+)</option>
+                  <option value="devolucao_fornecedor">Devolução ao fornecedor (−)</option>
                 </select>
               </div>
               <Campo rotulo="Quantidade" name="quantidade" inputMode="decimal" required />

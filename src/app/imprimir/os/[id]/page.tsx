@@ -16,7 +16,7 @@ export default async function ImprimirOS({ params, searchParams }: PageProps<"/i
   const { id } = await params;
   const sp = await searchParams;
   // completa (padrão), sem_valor (bancada), total (só o total) ou cupom (térmica 80 mm).
-  const modo = sp.modo === "sem_valor" || sp.modo === "total" || sp.modo === "cupom" ? sp.modo : "completa";
+  const modo = sp.modo === "sem_valor" || sp.modo === "total" || sp.modo === "cupom" || sp.modo === "termo" ? sp.modo : "completa";
   const mostraPrecos = modo === "completa" || modo === "cupom";
   const supabase = await criarClienteServidor();
   const { data: os } = await supabase.from("ordens_servico").select("*").eq("id", id).maybeSingle<OrdemServico>();
@@ -25,7 +25,7 @@ export default async function ImprimirOS({ params, searchParams }: PageProps<"/i
     supabase.from("clientes").select("*").eq("id", os.cliente_id).single<Cliente>(),
     supabase.from("motos").select("*").eq("id", os.moto_id).single<Moto>(),
     supabase.from("itens_os").select("*").eq("os_id", id).order("criado_em"),
-    supabase.from("configuracoes").select("chave, valor").in("chave", ["nome_oficina", "dados_oficina", "termos_os"]),
+    supabase.from("configuracoes").select("chave, valor").in("chave", ["nome_oficina", "dados_oficina", "termos_os", "termo_consentimento"]),
     os.mecanico_id ? supabase.from("usuarios").select("nome").eq("id", os.mecanico_id).maybeSingle() : Promise.resolve({ data: null }),
   ]);
   const conf = Object.fromEntries((cfg ?? []).map((c) => [c.chave, c.valor]));
@@ -33,6 +33,29 @@ export default async function ImprimirOS({ params, searchParams }: PageProps<"/i
   const aprovados = lista.filter((i) => i.situacao === "aprovado");
   const recusados = lista.filter((i) => i.situacao === "recusado");
   const checklist = os.checklist;
+
+  if (modo === "termo") {
+    const texto =
+      typeof conf.termo_consentimento === "string" && conf.termo_consentimento.trim()
+        ? conf.termo_consentimento
+        : "Autorizo a oficina a realizar teste de rodagem (test ride) com a minha moto, em vias públicas, pelo tempo e percurso necessários para conferir o serviço. Estou ciente de que o teste é feito por profissional habilitado, com cuidado, e de que a oficina responde pelos danos que causar por culpa sua durante o teste.";
+    return (
+      <div className="min-h-screen bg-white text-neutral-900">
+        <div className="mx-auto max-w-2xl p-6 text-sm print:max-w-none print:p-0">
+          <div className="mb-4 flex justify-end print:hidden"><BotaoImprimir className="inline-flex items-center gap-2 rounded-md bg-amber-500 px-4 py-2 font-semibold" /></div>
+          <p className="font-display text-3xl font-extrabold uppercase">{String(conf.nome_oficina ?? "Bunker")}</p>
+          <h1 className="mt-4 text-center font-display text-2xl font-extrabold uppercase">Termo de consentimento</h1>
+          <p className="mt-4">OS #{os.numero} · {placa(moto?.placa)} {[moto?.marca, moto?.modelo].filter(Boolean).join(" ")} · Cliente: {cliente?.nome}</p>
+          <p className="mt-4 whitespace-pre-line text-base leading-relaxed">{texto}</p>
+          <p className="mt-8">Data: ____/____/________</p>
+          <div className="mt-16 grid grid-cols-2 gap-10 text-center text-xs">
+            <div className="border-t border-neutral-900 pt-1">{cliente?.nome}</div>
+            <div className="border-t border-neutral-900 pt-1">{String(conf.nome_oficina ?? "Bunker")}</div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (modo === "cupom") {
     return (

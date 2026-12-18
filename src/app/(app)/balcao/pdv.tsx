@@ -7,7 +7,7 @@ import { moeda } from "@/lib/formato";
 import type { Conta, FormaPagamento } from "@/lib/tipos";
 import { finalizarVenda, type Pagamento } from "./actions";
 
-type ProdutoPDV = { id: string; descricao: string; codigo: string | null; preco_venda: number; estoque_atual: number };
+type ProdutoPDV = { id: string; descricao: string; codigo: string | null; preco_venda: number; preco_balcao?: number | null; estoque_atual: number };
 type Linha = { produto: ProdutoPDV; quantidade: number; valor: number };
 
 const lerNumero = (s: string) => {
@@ -37,7 +37,7 @@ export function PDV({ produtos, contas, clientes }: { produtos: ProdutoPDV[]; co
     setCarrinho((c) => {
       const i = c.findIndex((l) => l.produto.id === p.id);
       if (i >= 0) return c.map((l, j) => (j === i ? { ...l, quantidade: l.quantidade + 1 } : l));
-      return [...c, { produto: p, quantidade: 1, valor: Number(p.preco_venda) }];
+      return [...c, { produto: p, quantidade: 1, valor: Number(p.preco_balcao ?? p.preco_venda) }];
     });
     setBusca("");
     setMsg({});
@@ -79,7 +79,7 @@ export function PDV({ produtos, contas, clientes }: { produtos: ProdutoPDV[]; co
                   <span className="text-papel">{p.descricao}</span>
                   {p.codigo && <span className="font-mono text-xs text-apagado">{p.codigo}</span>}
                   <span className={`text-xs ${Number(p.estoque_atual) <= 0 ? "text-ferrugem" : "text-apagado"}`}>estoque {String(Number(p.estoque_atual)).replace(".", ",")}</span>
-                  <span className="ml-auto font-mono">{moeda(p.preco_venda)}</span>
+                  <span className="ml-auto font-mono">{moeda(p.preco_balcao ?? p.preco_venda)}</span>
                 </button>
               </li>
             ))}
