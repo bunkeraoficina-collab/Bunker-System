@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { erroDoBanco, inteiro, texto } from "@/lib/campos";
+import { conferirDocumento, soDigitos } from "@/lib/documento";
 import { usuarioAtual } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import type { Resultado } from "@/lib/tipos";
@@ -25,6 +26,21 @@ export async function salvarCliente(_: Resultado, form: FormData): Promise<Resul
   if (!dados.nome) return { erro: "O nome é obrigatório." };
 
   const supabase = await criarClienteServidor();
+
+  // CPF/CNPJ: confere os dígitos, grava no formato padrão e não deixa repetir.
+  if (dados.cpf_cnpj) {
+    const doc = conferirDocumento(dados.cpf_cnpj);
+    if (!doc.ok) return { erro: doc.erro };
+    dados.cpf_cnpj = doc.formatado;
+    const { data: iguais } = await supabase
+      .from("clientes")
+      .select("id, nome, cpf_cnpj")
+      .or(`cpf_cnpj.eq.${doc.formatado},cpf_cnpj.eq.${doc.digitos}`)
+      .limit(5);
+    const outro = (iguais ?? []).find((c) => c.id !== id && soDigitos(c.cpf_cnpj ?? "") === doc.digitos);
+    if (outro) return { erro: `Esse ${doc.digitos.length === 11 ? "CPF" : "CNPJ"} já está no cadastro de ${outro.nome}.` };
+  }
+
   if (id) {
     const { error } = await supabase.from("clientes").update(dados).eq("id", id);
     if (error) return { erro: erroDoBanco(error) };

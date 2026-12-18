@@ -26,6 +26,17 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 
 ## Registro de alterações
 
+### 18/12/2026 — CEP automático e conferência de CPF/CNPJ no cadastro do cliente
+
+**O que mudou**
+- CEP: no cadastro do cliente, o botão "Buscar" preenche rua, bairro, cidade e UF pelo CEP (ViaCEP, com BrasilAPI de reserva; grátis e sem chave). Quem não sabe o CEP procura por UF + cidade + nome da rua e escolhe na lista (até 50). Número e complemento ficam manuais, e o texto final do endereço continua editável. O endereço segue gravado num campo só (`clientes.endereco`), então não houve mudança no banco.
+- CPF/CNPJ: máscara enquanto digita, conferência dos dígitos verificadores, gravação no formato padrão e bloqueio de CPF/CNPJ repetido (mostra de quem é). O bloqueio é feito no servidor ao salvar; não há índice único no banco.
+- Arquivos: `src/lib/cep.ts`, `src/lib/documento.ts`, `src/app/(app)/clientes/cep-actions.ts`, `src/components/campo-endereco.tsx`, `src/components/campo-documento.tsx`.
+
+**Por quê**
+- Pedido do dono. O CEP vem de serviço público, sem custo.
+- Preencher nome e data de nascimento a partir do CPF **não foi feito**: não existe consulta gratuita e legal que faça isso, e puxar dados pessoais de terceiros sem consentimento esbarra na LGPD. Nenhum serviço pago de consulta de CPF foi integrado ou contratado.
+
 ### 17/12/2026 — Login/sessão como middleware (edge) por causa do erro 500 na Cloudflare
 
 **O que mudou**
