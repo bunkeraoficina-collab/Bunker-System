@@ -67,6 +67,10 @@ export type Produto = {
   marca: string | null;
   custo: number;
   preco_venda: number;
+  preco_balcao?: number | null;
+  localizacao?: string | null;
+  codigos_similares?: string | null;
+  aplicacao_motos?: string | null;
   estoque_atual: number;
   estoque_minimo: number;
   ativo: boolean;
@@ -77,6 +81,10 @@ export type Servico = {
   descricao: string;
   preco: number;
   tempo_estimado_min: number | null;
+  terceiro?: boolean;
+  vida_util_km?: number | null;
+  vida_util_meses?: number | null;
+  modelo_moto?: string | null;
   ativo: boolean;
 };
 
@@ -200,7 +208,7 @@ export type MovimentoEstoque = {
   produto_id: string;
   quantidade: number;
   custo_unitario: number | null;
-  origem: "os" | "compra" | "ajuste" | "balcao";
+  origem: "os" | "compra" | "ajuste" | "balcao" | "devolucao";
   os_id: string | null;
   compra_id: string | null;
   venda_id: string | null;
