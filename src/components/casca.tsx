@@ -137,7 +137,10 @@ export function Casca({ menu, nome, perfil, alerta, children }: Props) {
 
       <div className="border-t border-borda p-4">
         <p className="truncate text-sm font-medium text-papel">{nome}</p>
-        <p className="mb-3 font-mono text-xs uppercase tracking-wider text-apagado">{perfil}</p>
+        <p className="mb-2 font-mono text-xs uppercase tracking-wider text-apagado">{perfil}</p>
+        <Link href="/login/duas-etapas" className="mb-3 block text-xs text-apagado underline hover:text-papel">
+          Verificação em duas etapas
+        </Link>
         <form action={sair}>
           <button type="submit" className="botao-secundario w-full">
             <LogOut size={16} aria-hidden /> Sair

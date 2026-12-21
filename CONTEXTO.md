@@ -26,6 +26,18 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 
 ## Registro de alterações
 
+### 21/12/2026 — Frente E: verificação em duas etapas (obrigatória para o dono)
+
+**O que mudou**
+- **Código do aplicativo autenticador (TOTP do Supabase Auth)** além da senha. Obrigatória para o dono: no primeiro acesso depois desta versão, o dono cai na tela "Duas etapas" para ligar (lê o QR code no celular e digita o código). Opcional para atendente e mecânico (link "Verificação em duas etapas" embaixo do nome, no menu).
+- **Pouca fricção**: o código só é pedido no login, ou seja, em aparelho novo ou depois de sair. A sessão continua valendo como antes.
+- Tela `/login/codigo` (segunda etapa) e `/login/duas-etapas` (ligar, adicionar outro aparelho, remover). Dica na tela: ler o mesmo QR num segundo celular de confiança como reserva. Perdeu todos: remover a verificação no painel do Supabase (Authentication > Users > MFA).
+- **Trava no banco** (`20261221000501_duas_etapas.sql`): `perfil_atual()` devolve vazio para quem tem a verificação ligada e ainda não digitou o código na sessão (aal1). Só a senha não abre nada, nem pela API do Supabase direto. Quem não ligou continua como antes.
+- O proxy manda para `/login/codigo` toda sessão que ainda deve o código; se a verificação foi ligada em outro aparelho, a tela pede o código em vez de deslogar.
+- Testes: `tests/sql/t_e_duas_etapas.sql` (aal1 sem perfil, aal2 normal, sem verificação normal), `tests/duas-etapas.test.ts`.
+
+**Por quê**: relatório de auditoria de 21/12/2026, funções sugeridas ("verificação em duas etapas para as contas do dono").
+
 ### 21/12/2026 — Frente E: cópia de segurança diária fora do banco (Cloudflare R2)
 
 **O que mudou**

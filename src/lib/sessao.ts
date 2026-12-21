@@ -18,6 +18,12 @@ export const usuarioAtual = cache(async (): Promise<Usuario> => {
     .single<Usuario>();
 
   if (!usuario || !usuario.ativo) {
+    // Verificação em duas etapas ligada (talvez em outro aparelho) e código não digitado:
+    // o banco esconde o perfil até o código. Manda para a tela do código, sem sair.
+    if (claims.claims.aal !== "aal2") {
+      const { data } = await supabase.auth.getUser();
+      if (data.user?.factors?.some((f) => f.status === "verified")) redirect("/login/codigo");
+    }
     await supabase.auth.signOut();
     redirect("/login?motivo=inativo");
   }
