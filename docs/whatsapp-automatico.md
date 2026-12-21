@@ -45,6 +45,6 @@ O sistema já está pronto para isso. Falta só a parte da Meta, que é do dono:
 ### Cuidados
 
 - Só avisos da OS do próprio cliente (LGPD e regra da Meta). Nada de propaganda por esse modelo.
-- O sistema não deixa mandar o mesmo aviso pela API duas vezes em 10 minutos para a mesma OS.
+- O sistema reserva o envio antes de chamar a Meta: só um aviso pela API por OS a cada vez que a moto fica pronta. Se a Meta não responder a tempo, o aviso fica "sem confirmação" e não é reenviado sozinho; o dono confere no WhatsApp Business e usa "Liberar novo envio" na OS.
 - Se der erro (token vencido, modelo não aprovado, número sem WhatsApp), a OS mostra o motivo e o botão que abre o WhatsApp continua funcionando.
 - O código do envio fica em `src/lib/whatsapp/cloud.ts`. Versão da API: `v23.0` (dá para trocar com a variável `WHATSAPP_API_VERSION`).

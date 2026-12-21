@@ -30,7 +30,8 @@ export type ParametrosModeloPronta = {
   horario: string;
 };
 
-export type ResultadoEnvio = { ok: true; idMensagem: string } | { ok: false; erro: string };
+/** incerto: não deu para saber se a Meta recebeu (rede caiu ou demorou); não reenviar sozinho. */
+export type ResultadoEnvio = { ok: true; idMensagem: string } | { ok: false; erro: string; incerto?: boolean };
 
 /** Manda o modelo aprovado "moto pronta" para o número (só dígitos, com 55). */
 export async function enviarModeloPronta(
@@ -71,9 +72,14 @@ export async function enviarModeloPronta(
       | { messages?: { id: string }[]; error?: { message?: string; code?: number } }
       | null;
     if (r.ok && json?.messages?.[0]?.id) return { ok: true, idMensagem: json.messages[0].id };
+    if (r.ok) return { ok: false, incerto: true, erro: "O WhatsApp aceitou o pedido, mas não devolveu o número da mensagem. Confira antes de mandar de novo." };
     return { ok: false, erro: traduzirErro(json?.error?.code, r.status) };
   } catch {
-    return { ok: false, erro: "Não deu para falar com o WhatsApp agora. Tente de novo ou use o botão que abre o WhatsApp." };
+    return {
+      ok: false,
+      incerto: true,
+      erro: "O WhatsApp não respondeu a tempo: a mensagem pode ter saído ou não. Confira no WhatsApp Business antes de mandar de novo.",
+    };
   }
 }
 

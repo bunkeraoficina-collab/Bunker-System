@@ -11,7 +11,7 @@
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "upload": "opennextjs-cloudflare build && opennextjs-cloudflare upload",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
-    "test:unit": "node --test tests/unit/*.test.ts",
+    "test": "node --test tests/*.test.mjs tests/unit/*.test.ts",
     "test:banco": "bash tests/sql/rodar.sh"
   },
   "dependencies": {

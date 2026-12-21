@@ -31,14 +31,13 @@ export async function salvarProduto(_: Resultado, form: FormData): Promise<Resul
   }
 
   const estoque = numero(form, "estoque_atual");
-  if (Number.isNaN(estoque)) return { erro: "Confira o estoque." };
+  if (Number.isNaN(estoque) || (estoque !== null && estoque < 0)) return { erro: "Confira o estoque." };
+  // Saldo que estava na tela quando o formulário abriu: só mexe no estoque se a pessoa mudou o número.
+  const estoqueNaTela = numero(form, "estoque_anterior") ?? 0;
 
   const supabase = await criarClienteServidor();
   let produtoId = id;
-  let anterior = 0;
   if (id) {
-    const { data: atual } = await supabase.from("produtos").select("estoque_atual").eq("id", id).single();
-    anterior = Number(atual?.estoque_atual ?? 0);
     const { error } = await supabase.from("produtos").update(dados).eq("id", id);
     if (error) return { erro: erroDoBanco(error) };
   } else {
@@ -47,13 +46,13 @@ export async function salvarProduto(_: Resultado, form: FormData): Promise<Resul
     produtoId = data.id;
   }
 
-  // O saldo muda só por movimento de estoque, para ficar tudo no histórico.
-  if (estoque !== null && estoque !== anterior && usuario.perfil !== "mecanico") {
-    const { error } = await supabase.from("movimentos_estoque").insert({
-      produto_id: produtoId,
-      quantidade: estoque - anterior,
-      origem: "ajuste",
-      observacao: id ? "Ajuste pelo cadastro da peça" : "Estoque inicial",
+  // O saldo muda só por movimento de estoque, para ficar tudo no histórico. A diferença é
+  // calculada no banco com a peça travada (uma leitura que falha não vira "saldo zero").
+  if (estoque !== null && (id ? estoque !== estoqueNaTela : estoque !== 0) && usuario.perfil !== "mecanico") {
+    const { error } = await supabase.rpc("ajustar_estoque_para", {
+      p_produto: produtoId,
+      p_saldo: estoque,
+      p_observacao: id ? "Ajuste pelo cadastro da peça" : "Estoque inicial",
     });
     if (error) return { erro: `Peça salva, mas o estoque não foi ajustado: ${erroDoBanco(error)}` };
   }
@@ -95,27 +94,15 @@ export async function reajustarPrecos(_: Resultado, form: FormData): Promise<Res
   if (u.perfil !== "dono") return { erro: "Só o dono reajusta preços." };
   const pct = numero(form, "percentual");
   if (pct === null || Number.isNaN(pct) || pct === 0 || pct < -50 || pct > 200) return { erro: "Informe um percentual entre -50 e 200." };
+  const operacao = texto(form, "operacao");
+  if (!operacao || !/^[0-9a-f-]{36}$/i.test(operacao)) return { erro: "Recarregue a página e tente de novo." };
   const supabase = await criarClienteServidor();
-  const { data, error } = await supabase.from("produtos").select("id, preco_venda, preco_balcao").eq("ativo", true).limit(5000);
+  // Tudo numa transação no banco: ou todas as peças mudam, ou nenhuma. O mesmo clique não aplica duas vezes.
+  const { data, error } = await supabase.rpc("reajustar_precos", { p_operacao: operacao, p_percentual: pct });
   if (error) return { erro: erroDoBanco(error) };
-  const fator = 1 + pct / 100;
-  const arredonda = (v: number) => Math.round(v * fator * 100) / 100;
-  const lista = data ?? [];
-  for (let i = 0; i < lista.length; i += 25) {
-    const lote = await Promise.all(
-      lista.slice(i, i + 25).map((p) =>
-        supabase
-          .from("produtos")
-          .update({ preco_venda: arredonda(Number(p.preco_venda)), preco_balcao: p.preco_balcao == null ? null : arredonda(Number(p.preco_balcao)) })
-          .eq("id", p.id),
-      ),
-    );
-    const falha = lote.find((r) => r.error);
-    if (falha?.error) return { erro: erroDoBanco(falha.error) };
-  }
   revalidatePath("/catalogo");
   revalidatePath("/estoque");
-  return { ok: `${lista.length} peças reajustadas em ${String(pct).replace(".", ",")}%.` };
+  return { ok: `${Number(data)} peças reajustadas em ${String(pct).replace(".", ",")}%.` };
 }
 
 /** Cadastra as peças e serviços comuns de moto que ainda não existem (preço zerado). */
