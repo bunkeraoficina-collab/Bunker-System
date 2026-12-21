@@ -26,6 +26,13 @@ export default async function PaginaConfiguracoes() {
         </div>
         <Link href="/configuracoes/backup" prefetch={false} className="botao-secundario">Baixar backup</Link>
       </div>
+      <div className="cartao mb-6 flex flex-wrap items-center justify-between gap-3 p-4">
+        <div>
+          <p className="font-medium text-papel">Importar dados</p>
+          <p className="text-sm text-apagado">Traz o backup do OficinaSystem (ZIP com um CSV por tipo). Adicionar só o que é novo ou sobrescrever tudo, com prévia antes e botão de desfazer depois.</p>
+        </div>
+        <Link href="/configuracoes/importar" className="botao-secundario">Importar dados</Link>
+      </div>
       <FormularioConfiguracoes
         nomeOficina={String(cfg.nome_oficina ?? "Bunker")}
         checklistAtivo={cfg.checklist_entrada_ativo === true}
