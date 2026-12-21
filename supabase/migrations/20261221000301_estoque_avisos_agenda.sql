@@ -147,7 +147,7 @@ begin
   if new.situacao in ('pronta', 'entregue') then
     if tg_op = 'INSERT' then
       new.pronta_em := coalesce(new.pronta_em, now());
-    elsif old.situacao not in ('pronta', 'entregue') or new.pronta_em is null then
+    elsif old.situacao not in ('pronta', 'entregue') then
       new.pronta_em := now();
     end if;
   end if;
@@ -158,10 +158,9 @@ revoke execute on function public.ordens_servico_ciclo_pronta() from anon, authe
 create trigger ordens_servico_ciclo_pronta before insert or update of situacao on public.ordens_servico
   for each row execute function public.ordens_servico_ciclo_pronta();
 
--- OS que já estão prontas ou entregues: o ciclo começa na última alteração.
-update public.ordens_servico
-   set pronta_em = coalesce(finalizada_em, atualizado_em, now())
- where situacao in ('pronta', 'entregue') and pronta_em is null;
+-- OS que já estavam prontas ou entregues (e as importadas) ficam sem pronta_em: o ciclo delas é a
+-- abertura da OS (mesma regra na tela e no gatilho dos avisos). Não alteramos essas OS aqui para não
+-- mexer em atualizado_em (o Desfazer da importação olha essa coluna).
 
 -- ---------------------------------------------------------------------------
 -- 19 e 20. Avisos no WhatsApp.
