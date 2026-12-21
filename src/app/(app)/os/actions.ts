@@ -7,6 +7,7 @@ import { ORDEM_SITUACOES } from "@/lib/formato";
 import { usuarioAtual } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import type { Resultado, SituacaoOS } from "@/lib/tipos";
+import { configWhatsApp, enviarAvisoPelaApi, montarAvisoPronta, registrarAvisoLink } from "@/lib/whatsapp/aviso";
 
 function revalidarOS(id: string) {
   revalidatePath(`/os/${id}`);
@@ -60,15 +61,52 @@ export async function salvarOS(_: Resultado, form: FormData): Promise<Resultado>
 }
 
 export async function mudarSituacao(_: Resultado, form: FormData): Promise<Resultado> {
-  await usuarioAtual();
+  const u = await usuarioAtual();
   const id = texto(form, "id")!;
   const situacao = texto(form, "situacao") as SituacaoOS;
   if (!ORDEM_SITUACOES.includes(situacao)) return { erro: "Situação inválida." };
   const supabase = await criarClienteServidor();
+  const { data: antes } = await supabase.from("ordens_servico").select("situacao").eq("id", id).maybeSingle();
   const { error } = await supabase.from("ordens_servico").update({ situacao }).eq("id", id);
   if (error) return { erro: erroDoBanco(error) };
+
+  // Ficou pronta agora: com a API oficial ligada e o "mandar sozinho" ativo, avisa o cliente na hora.
+  let r: Resultado = {};
+  if (situacao === "pronta" && antes?.situacao !== "pronta") {
+    const cfg = await configWhatsApp(supabase);
+    if (cfg.apiLigada && cfg.apiConfigurada && cfg.autoPronta) {
+      const aviso = await montarAvisoPronta(supabase, id, cfg);
+      const envio = aviso.ok ? await enviarAvisoPelaApi(supabase, aviso, cfg, u.id) : { erro: aviso.erro };
+      r = envio.erro ? { erro: `OS pronta, mas o aviso no WhatsApp não foi: ${envio.erro}` } : { ok: envio.ok };
+    }
+  }
   revalidarOS(id);
-  return {};
+  return r;
+}
+
+/** Botão que abre o WhatsApp: monta a mensagem de novo no servidor e guarda no histórico da OS. */
+export async function registrarAvisoWhatsApp(_: Resultado, form: FormData): Promise<Resultado> {
+  const u = await usuarioAtual();
+  const id = texto(form, "id")!;
+  const supabase = await criarClienteServidor();
+  const aviso = await montarAvisoPronta(supabase, id);
+  if (!aviso.ok) return { erro: aviso.erro };
+  const r = await registrarAvisoLink(supabase, aviso, u.id);
+  revalidatePath(`/os/${id}`);
+  return r;
+}
+
+/** Envio 100% automático pela API oficial do WhatsApp (só com a API ligada e configurada). */
+export async function enviarAvisoWhatsApp(_: Resultado, form: FormData): Promise<Resultado> {
+  const u = await usuarioAtual();
+  const id = texto(form, "id")!;
+  const supabase = await criarClienteServidor();
+  const cfg = await configWhatsApp(supabase);
+  const aviso = await montarAvisoPronta(supabase, id, cfg);
+  if (!aviso.ok) return { erro: aviso.erro };
+  const r = await enviarAvisoPelaApi(supabase, aviso, cfg, u.id);
+  revalidatePath(`/os/${id}`);
+  return r;
 }
 
 export async function adicionarItem(_: Resultado, form: FormData): Promise<Resultado> {

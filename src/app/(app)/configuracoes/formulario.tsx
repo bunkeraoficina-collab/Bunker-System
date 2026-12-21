@@ -1,7 +1,18 @@
 "use client";
 
 import { useActionState } from "react";
+import { CAMPOS_MODELO } from "@/lib/whatsapp";
 import { salvarConfiguracoes, type Resultado } from "./actions";
+
+type Zap = {
+  modelo: string;
+  horario: string;
+  apiAtivo: boolean;
+  autoPronta: boolean;
+  modeloMeta: string;
+  idiomaMeta: string;
+  chavesNaCloudflare: boolean;
+};
 
 type Props = {
   nomeOficina: string;
@@ -13,6 +24,7 @@ type Props = {
   garantiaDias: number;
   revisaoMeses: number;
   bloquearEstoqueNegativo: boolean;
+  zap: Zap;
 };
 
 function Chave({ nome, titulo, texto, ligado }: { nome: string; titulo: string; texto: string; ligado: boolean }) {
@@ -27,7 +39,7 @@ function Chave({ nome, titulo, texto, ligado }: { nome: string; titulo: string; 
   );
 }
 
-export function FormularioConfiguracoes({ nomeOficina, checklistAtivo, fotosAtivo, dadosOficina, termosOS, itensChecklist, garantiaDias, revisaoMeses, bloquearEstoqueNegativo }: Props) {
+export function FormularioConfiguracoes({ nomeOficina, checklistAtivo, fotosAtivo, dadosOficina, termosOS, itensChecklist, garantiaDias, revisaoMeses, bloquearEstoqueNegativo, zap }: Props) {
   const [r, acao, salvando] = useActionState<Resultado, FormData>(salvarConfiguracoes, {});
 
   return (
@@ -79,6 +91,59 @@ export function FormularioConfiguracoes({ nomeOficina, checklistAtivo, fotosAtiv
         texto="Permite anexar fotos da moto na OS. Nunca é obrigatório. (Chega numa próxima etapa.)"
         ligado={fotosAtivo}
       />
+
+      <fieldset className="space-y-4 rounded-md border border-borda p-4">
+        <legend className="px-1 font-medium text-papel">WhatsApp: aviso de moto pronta</legend>
+        <div>
+          <label className="rotulo" htmlFor="whatsapp_modelo_pronta">Mensagem (abre no WhatsApp pelo botão da OS)</label>
+          <textarea id="whatsapp_modelo_pronta" name="whatsapp_modelo_pronta" rows={7} maxLength={1500} defaultValue={zap.modelo} className="campo" />
+          <p className="mt-1 text-xs text-apagado">
+            Campos que o sistema troca sozinho:{" "}
+            {Object.entries(CAMPOS_MODELO).map(([k, v], i) => (
+              <span key={k}>
+                {i > 0 && ", "}
+                <code className="text-papel">{`{${k}}`}</code> {v}
+              </span>
+            ))}
+            . Use *texto* para negrito no WhatsApp.
+          </p>
+        </div>
+        <div>
+          <label className="rotulo" htmlFor="whatsapp_horario">Horário para retirar a moto</label>
+          <input id="whatsapp_horario" name="whatsapp_horario" maxLength={200} defaultValue={zap.horario} className="campo" />
+        </div>
+
+        <div className="rounded-md bg-parede p-3 text-sm">
+          <p className="font-medium text-papel">Envio 100% automático (API oficial da Meta)</p>
+          <p className="mt-1 text-apagado">
+            {zap.chavesNaCloudflare
+              ? "As chaves do WhatsApp estão na Cloudflare. Ligue abaixo para usar."
+              : "Ainda não configurado: faltam as chaves WHATSAPP_TOKEN e WHATSAPP_PHONE_ID na Cloudflare. Enquanto isso, o botão da OS abre o WhatsApp com a mensagem pronta (grátis)."}
+          </p>
+        </div>
+        <Chave
+          nome="whatsapp_api_ativo"
+          titulo="Enviar sozinho pela API oficial"
+          texto="Mostra o botão “Enviar sozinho” na OS. A Meta cobra por mensagem (aviso de serviço, poucos centavos)."
+          ligado={zap.apiAtivo}
+        />
+        <Chave
+          nome="whatsapp_api_auto_pronta"
+          titulo="Avisar sozinho ao marcar a OS como pronta"
+          texto="Assim que alguém muda a OS para Pronta, o cliente recebe o aviso sem ninguém clicar em mais nada."
+          ligado={zap.autoPronta}
+        />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="rotulo" htmlFor="whatsapp_api_modelo">Nome do modelo aprovado na Meta</label>
+            <input id="whatsapp_api_modelo" name="whatsapp_api_modelo" defaultValue={zap.modeloMeta} className="campo font-mono" />
+          </div>
+          <div>
+            <label className="rotulo" htmlFor="whatsapp_api_idioma">Idioma do modelo</label>
+            <input id="whatsapp_api_idioma" name="whatsapp_api_idioma" defaultValue={zap.idiomaMeta} className="campo font-mono" />
+          </div>
+        </div>
+      </fieldset>
 
       <div className="flex flex-wrap items-center gap-4">
         <button type="submit" disabled={salvando} className="botao">
