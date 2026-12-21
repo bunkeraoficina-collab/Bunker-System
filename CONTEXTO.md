@@ -26,6 +26,15 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 
 ## Registro de alterações
 
+### 21/12/2026 — URGENTE: alterar OS e peças dava erro (trava do mecânico)
+
+**O que mudou**
+- `travar_campos_do_mecanico()` comparava o perfil (tipo enum) com texto vazio: `coalesce(perfil_atual(), '')`. O Postgres tenta converter `''` para o enum e dá erro ("invalid input value for enum perfil") em **toda** alteração de `produtos` e `ordens_servico`, para qualquer usuário: mudar a situação da OS, salvar a OS, movimento de estoque, venda no balcão, receber compra. Conferido no banco de produção (Postgres 17) com uma consulta só de leitura. Correção: comparar como texto (`perfil_atual()::text`); a regra do mecânico continua igual.
+- Migração `20261221000300_corrige_trava_mecanico.sql`.
+- Testes do banco: `bash tests/sql/rodar.sh` sobe um Postgres 16 descartável, imita o mínimo do Supabase (`auth.users`, `auth.uid()`, papéis), aplica todas as migrações e roda `tests/sql/t_*.sql`. `t_00_trava_mecanico.sql` falha sem a correção e passa com ela.
+
+**Por quê**: achado ao montar os testes da auditoria (frente C). Não estava no relatório; o problema bloqueia o uso do sistema.
+
 ### 21/12/2026 — Importação: SQL aplicado e PR 17 mesclado
 
 - O dono rodou `20261221000002_importar_dados.sql` no SQL Editor (pelo PC; no celular o editor estraga o texto colado). Conferido no banco: tabela `importacoes_dados` com RLS e 2 gatilhos, as 9 funções, histórico sem a coluna `backup`, peças internas sem acesso pela API e nenhum gatilho desligado.
