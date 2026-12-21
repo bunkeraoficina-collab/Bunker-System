@@ -26,6 +26,11 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 
 ## Registro de alterações
 
+### 21/12/2026 — Catálogo do OficinaSystem: SQL aplicado e PRs 12 e 13 mesclados
+
+- O dono rodou `catalogo-oficinasystem-tudo.sql` (migrações `20261218000005`, `...06` e `...07`) no SQL Editor; conferido no banco: colunas novas de clientes, OS, peças, serviços e lançamentos, tabela `maquinas_cartao` com RLS e gatilho de histórico, e a chave `bloquear_estoque_negativo`.
+- Os PRs 12 (grupo 1) e 13 (grupos 2 a 4) foram mesclados na `main` antes do SQL; o site ficou sem a base nova por pouco tempo, até o SQL rodar.
+
 ### 21/12/2026 — PRs 12 e 13 mesclados; SQLs pendentes publicados
 
 **O que mudou**
