@@ -16,7 +16,7 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 
 | Fase | Conteúdo | Situação |
 |---|---|---|
-| 0 | Fundação: repositório, banco, hospedagem (Cloudflare), login com perfis, histórico, layout com a marca | Pronta; falta publicar na Cloudflare |
+| 0 | Fundação: repositório, banco, hospedagem (Cloudflare), login com perfis, histórico, layout com a marca | Pronta e publicada na Cloudflare (bunker-the-system.bunkeraoficina.workers.dev) |
 | 1 | Cadastros, OS com checklist opcional, modo offline com sincronização, app para PC (Tauri), quadro da oficina, Lista de OS, orçamento por PDF/WhatsApp/link, caixa do dia | Pronta no código; falta publicar e testar com login de verdade |
 | 2 | Lançamentos, contas a pagar/receber, dashboard financeiro, importação da planilha do Excel | Pronta no código; falta a planilha real para importar |
 | 3 | Estoque, compras, kits de revisão, comissões, agenda, PDV | Pronta no código; banco aplicado no Supabase |
@@ -25,6 +25,19 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 | Virada | Importar dados do OficinaSystem | A fazer |
 
 ## Registro de alterações
+
+### 21/12/2026 — PRs 12 e 13 mesclados; SQLs pendentes publicados
+
+**O que mudou**
+- PR 13 (grupos 2 a 4 do catálogo) mesclado no PR 12, e o PR 12 (grupo 1) mesclado na `main`. Antes de mesclar: `npm run lint` e `npm run build` sem erro. A falha do "Workers Builds" nos branches é a mesma de todos os PRs anteriores (só o build da `main` publica).
+- Conferido no Supabase (21/12/2026): aplicadas até `20261218000004` (a `0003` e a `0004` foram pelo SQL Editor e não aparecem na lista de migrações do Supabase, mas os gatilhos existem). **Faltam** `20261218000005`, `0006` e `0007` (colunas novas de clientes, OS, peças, serviços, lançamentos e a tabela `maquinas_cartao`). Sem elas, as telas novas do catálogo dão erro no site publicado.
+- Pasta de arquivos do projeto: `banco/PENDENTES-rodar-no-SQL-Editor.sql` (as três numa transação só, com consulta de conferência no fim) e `banco/todas-migracoes/` (cópia de todas as 17 migrações do repositório).
+
+**Pendente**
+- Dono: rodar `banco/PENDENTES-rodar-no-SQL-Editor.sql` no SQL Editor; tornar o repositório privado (ainda público); ligar a proteção de senha vazada no Supabase Auth; criar os secrets `CPF_API_KEY` e `PLACA_API_KEY` e a variável `NEXT_PUBLIC_SITE_URL` na Cloudflare.
+- Código: sangria do atendente por função própria; teto de parcelas em `receber_compra` (hoje só garante mínimo 1); validade do link do cliente; itens "não feitos" do catálogo (ver registro de 18/12).
+
+**Por quê**: pedido do dono de mesclar tudo, publicar os SQLs e listar o que falta.
 
 ### 18/12/2026 — Catálogo do OficinaSystem, grupos 2 a 4 (peças/estoque, caixa/financeiro, relacionamento/auditoria/backup)
 
