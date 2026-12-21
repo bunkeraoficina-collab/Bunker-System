@@ -3,6 +3,8 @@ import Link from "next/link";
 import { itensDoChecklist } from "@/lib/checklist";
 import { exigirDono } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
+import { HORARIO_PADRAO, MODELO_PRONTA_PADRAO } from "@/lib/whatsapp";
+import { apiWhatsAppConfigurada } from "@/lib/whatsapp/cloud";
 import { FormularioConfiguracoes } from "./formulario";
 
 export const metadata: Metadata = { title: "Configurações" };
@@ -36,6 +38,15 @@ export default async function PaginaConfiguracoes() {
         garantiaDias={typeof cfg.garantia_dias_padrao === "number" ? cfg.garantia_dias_padrao : 90}
         bloquearEstoqueNegativo={cfg.bloquear_estoque_negativo === true}
         revisaoMeses={typeof cfg.revisao_meses === "number" ? cfg.revisao_meses : 6}
+        zap={{
+          modelo: typeof cfg.whatsapp_modelo_pronta === "string" ? cfg.whatsapp_modelo_pronta : MODELO_PRONTA_PADRAO,
+          horario: typeof cfg.whatsapp_horario === "string" ? cfg.whatsapp_horario : HORARIO_PADRAO,
+          apiAtivo: cfg.whatsapp_api_ativo === true,
+          autoPronta: cfg.whatsapp_api_auto_pronta === true,
+          modeloMeta: typeof cfg.whatsapp_api_modelo === "string" ? cfg.whatsapp_api_modelo : "moto_pronta",
+          idiomaMeta: typeof cfg.whatsapp_api_idioma === "string" ? cfg.whatsapp_api_idioma : "pt_BR",
+          chavesNaCloudflare: apiWhatsAppConfigurada(),
+        }}
       />
     </div>
   );

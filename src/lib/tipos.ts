@@ -39,6 +39,7 @@ export type Cliente = {
   ativo?: boolean;
   como_conheceu?: string | null;
   indicado_por?: string | null;
+  aceita_avisos_whatsapp?: boolean;
   telefone: string | null;
   email: string | null;
   endereco: string | null;

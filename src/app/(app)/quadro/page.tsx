@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Plus } from "lucide-react";
+import { ArrowRight, Check, MessageCircle, Plus } from "lucide-react";
 import { BotaoAcao } from "@/components/botao-acao";
 import { FormAcao } from "@/components/form-acao";
 import { filtroBuscaOS, SELECT_RESUMO } from "@/lib/consultas-os";
@@ -32,7 +32,7 @@ const PERIODOS = [
   { valor: "30", rotulo: "30 dias" },
 ];
 
-function Cartao({ o }: { o: OSResumo }) {
+function Cartao({ o, avisado }: { o: OSResumo; avisado?: boolean }) {
   const proxima = PROXIMA[o.situacao];
   const dias = diasDesde(o.aberta_em);
   const atrasada = o.previsao && o.situacao !== "entregue" && o.previsao < hoje();
@@ -55,6 +55,19 @@ function Cartao({ o }: { o: OSResumo }) {
           <span className="font-mono text-papel">{moeda(o.total_liquido)}</span>
         </div>
       </Link>
+      {o.situacao === "pronta" &&
+        (avisado ? (
+          <p className="mt-2 flex items-center justify-center gap-1 text-xs text-verde">
+            <Check size={12} aria-hidden /> Cliente avisado
+          </p>
+        ) : (
+          <Link
+            href={`/os/${o.id}#avisar`}
+            className="mt-2 flex w-full items-center justify-center gap-1 rounded bg-verde/20 py-1 text-xs text-verde hover:bg-verde/30"
+          >
+            <MessageCircle size={12} aria-hidden /> Avisar no WhatsApp
+          </Link>
+        ))}
       {proxima && (
         <BotaoAcao
           acao={mudarSituacao}
@@ -99,6 +112,12 @@ export default async function Quadro({ searchParams }: PageProps<"/quadro">) {
   const [{ data: a }, { data: e }, mecanicos] = await Promise.all([abertas, entregues, listarMecanicos()]);
   const todas = [...((a ?? []) as unknown as OSResumo[]), ...((e ?? []) as unknown as OSResumo[])];
   const porColuna = Object.fromEntries(COLUNAS.map((c) => [c, todas.filter((o) => o.situacao === c)])) as Record<SituacaoOS, OSResumo[]>;
+  // Prontas: quais já tiveram o cliente avisado no WhatsApp.
+  const idsProntas = porColuna.pronta.map((o) => o.id);
+  const { data: avisos } = idsProntas.length
+    ? await supabase.from("avisos_whatsapp").select("os_id").in("os_id", idsProntas).neq("situacao", "erro")
+    : { data: [] };
+  const avisadas = new Set((avisos ?? []).map((x) => x.os_id));
   const dentro = todas.filter((o) => SITUACOES[o.situacao].dentro);
   const fora = porColuna.entregue;
   // Orçamento esquecido: sem resposta há muito tempo (o dono pode arquivar tudo de uma vez).
@@ -182,7 +201,7 @@ export default async function Quadro({ searchParams }: PageProps<"/quadro">) {
               <span className="font-mono text-sm">{porColuna[c].length}</span>
             </header>
             <ul className="space-y-2">
-              {porColuna[c].map((o) => <Cartao key={o.id} o={o} />)}
+              {porColuna[c].map((o) => <Cartao key={o.id} o={o} avisado={avisadas.has(o.id)} />)}
               {porColuna[c].length === 0 && <li className="rounded-md border border-dashed border-borda p-3 text-center text-xs text-apagado">vazio</li>}
             </ul>
           </section>

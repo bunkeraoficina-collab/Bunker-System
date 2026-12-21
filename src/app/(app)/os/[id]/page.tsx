@@ -16,7 +16,9 @@ import { data, dataHora, diasDesde, moeda, numeroCampo, ORDEM_SITUACOES, placa, 
 import { usuarioAtual } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import type { Cliente, Conta, ItemOS, Lancamento, MaquinaCartao, Moto, OrdemServico } from "@/lib/tipos";
+import { AvisoWhatsApp } from "@/components/aviso-whatsapp";
 import { linkWhatsApp } from "@/lib/whatsapp";
+import { configWhatsApp, montarAvisoPronta } from "@/lib/whatsapp/aviso";
 import { estornarRecebimento, receberOS } from "../../caixa/actions";
 import { aplicarKit } from "../../kits/actions";
 import { adicionarItem, alternarItem, mudarSituacao, removerItem, retornoGarantia, salvarChecklist, salvarOS } from "../actions";
@@ -67,8 +69,36 @@ export default async function PaginaOS({ params }: PageProps<"/os/[id]">) {
   const { data: origem } = os.garantia_de
     ? await supabase.from("ordens_servico").select("id, numero").eq("id", os.garantia_de).maybeSingle()
     : { data: null };
-  const mensagemPronta = `Olá, ${cliente?.nome?.split(" ")[0]}! Aqui é da Bunker. Sua ${moto?.modelo ?? "moto"} (${placa(moto?.placa)}) está pronta! Total: ${moeda(os.total_liquido)}. Acompanhe e, depois da entrega, avalie o serviço aqui: ${linkAprovacao}`;
-  const whatsappPronta = linkWhatsApp(cliente?.telefone, mensagemPronta);
+  // Aviso "moto pronta" no WhatsApp: mensagem do modelo em Configurações e histórico de avisos.
+  const podeAvisar = os.situacao === "pronta" || os.situacao === "entregue";
+  const cfgZap = await configWhatsApp(supabase);
+  const [aviso, { data: avisosBrutos }] = await Promise.all([
+    podeAvisar ? montarAvisoPronta(supabase, os.id, cfgZap) : Promise.resolve(null),
+    supabase
+      .from("avisos_whatsapp")
+      .select("id, meio, situacao, telefone, erro, criado_em, usuarios(nome)")
+      .eq("os_id", os.id)
+      .order("criado_em", { ascending: false })
+      .limit(20),
+  ]);
+  const avisos = (avisosBrutos ?? []).map((a) => ({
+    ...a,
+    quem: (Array.isArray(a.usuarios) ? a.usuarios[0] : a.usuarios)?.nome as string | undefined,
+  }));
+  const jaAvisado = avisos.some((a) => a.situacao !== "erro");
+  const apiZap = cfgZap.apiLigada && cfgZap.apiConfigurada;
+  const botaoAviso = aviso && (
+    <AvisoWhatsApp
+      osId={os.id}
+      link={aviso.ok ? aviso.link : null}
+      erroTelefone={aviso.ok ? undefined : aviso.erro}
+      telefone={aviso.ok ? aviso.telefoneFormatado : undefined}
+      celular={aviso.ok ? aviso.celular : undefined}
+      mensagem={aviso.ok ? aviso.mensagem : undefined}
+      api={apiZap}
+      destaque={os.situacao === "pronta" && !jaAvisado}
+    />
+  );
   const recebimentos = (pagos ?? []) as Lancamento[];
   const recebido = recebimentos.reduce((s, l) => s + Number(l.valor), 0);
   const falta = Math.max(Number(os.total_liquido) - recebido, 0);
@@ -142,17 +172,41 @@ export default async function PaginaOS({ params }: PageProps<"/os/[id]">) {
           Termo de consentimento
         </a>
         <BotaoCopiar valor={linkAprovacao} texto="Copiar link do cliente" />
-        {whatsappPronta && (os.situacao === "pronta" || os.situacao === "entregue") && (
-          <a href={whatsappPronta} target="_blank" rel="noreferrer" className="botao-secundario">
-            <MessageCircle size={16} aria-hidden /> Avisar que está pronta
-          </a>
-        )}
         {os.situacao === "entregue" && (
           <FormAcao acao={retornoGarantia} botao="Retorno em garantia" enviando="Abrindo..." botaoClasse="botao-secundario">
             <input type="hidden" name="id" value={os.id} />
           </FormAcao>
         )}
       </div>
+
+      {podeAvisar && (
+        <section
+          id="avisar"
+          className={`mt-4 rounded-lg border p-4 ${os.situacao === "pronta" && !jaAvisado ? "border-verde/60 bg-verde/10" : "border-borda"}`}
+        >
+          <p className="mb-2 font-medium text-papel">
+            {os.situacao === "pronta" && !jaAvisado
+              ? "A moto está pronta. Avise o cliente no WhatsApp:"
+              : "Aviso de moto pronta no WhatsApp"}
+          </p>
+          {botaoAviso}
+          {avisos.length > 0 && (
+            <ul className="mt-3 space-y-1 text-sm">
+              {avisos.map((a) => (
+                <li key={a.id} className={a.situacao === "erro" ? "text-ferrugem" : "text-apagado"}>
+                  {dataHora(a.criado_em)} ·{" "}
+                  {a.situacao === "enviado"
+                    ? "enviado sozinho pela API"
+                    : a.situacao === "aberto"
+                      ? "aberto no WhatsApp"
+                      : `falhou: ${a.erro ?? "erro desconhecido"}`}
+                  {a.quem && ` · ${a.quem}`}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       {(garantiaAte || origem) && (
         <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-verde">
