@@ -66,6 +66,7 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 - Migração `20261221000400_recebiveis_cartao.sql`. Testes: `tests/sql/t_d_recebiveis.sql` (débito, crédito 3x em centavos, antecipado, liquidar, estorno, permissões) e `tests/recebiveis.test.ts`.
 
 **Por quê**: relatório de auditoria, "Entregas funcionais recomendadas" (recebíveis por operadora, prazos e taxas).
+
 ### 21/12/2026 — Frente E: cópia de segurança diária fora do banco (Cloudflare R2)
 
 **O que mudou**
