@@ -63,10 +63,12 @@ type Props = {
   menu: GrupoMenu[];
   nome: string;
   perfil: string;
+  /** Aviso para o dono no topo de todas as telas (ex.: cópia de segurança falhou). */
+  alerta?: string | null;
   children: React.ReactNode;
 };
 
-export function Casca({ menu, nome, perfil, children }: Props) {
+export function Casca({ menu, nome, perfil, alerta, children }: Props) {
   const caminho = usePathname();
   // Guarda em qual tela o menu do celular foi aberto: ao trocar de tela ele fecha sozinho.
   const [abertoEm, setAbertoEm] = useState<string | null>(null);
@@ -192,7 +194,18 @@ export function Casca({ menu, nome, perfil, children }: Props) {
         </div>
       )}
 
-      <main className="min-w-0 flex-1 px-4 py-6 sm:px-8 lg:py-8">{children}</main>
+      <main className="min-w-0 flex-1 px-4 py-6 sm:px-8 lg:py-8">
+        {alerta && (
+          <Link
+            href="/configuracoes/copias"
+            role="alert"
+            className="mb-5 block rounded-md border border-ferrugem/60 bg-ferrugem/15 px-3 py-2 text-sm text-papel hover:bg-ferrugem/25 print:hidden"
+          >
+            {alerta} <span className="underline">Ver cópias de segurança</span>
+          </Link>
+        )}
+        {children}
+      </main>
       <ModoOffline />
     </div>
   );

@@ -26,10 +26,14 @@ export async function GET() {
   }
 
   const zip = criarZip(arquivos);
+  const nome = `bunker-exportacao-${hojeISO()}.zip`;
+  // Quem baixou fica registrado (tela Cópias de segurança). Sem registro, sem download.
+  const { error: erroRegistro } = await supabase.from("copias_baixadas").insert({ arquivo: nome, origem: "exportacao" });
+  if (erroRegistro) return new Response("Não deu para registrar o download. Tente de novo.", { status: 500 });
   return new Response(zip as unknown as BodyInit, {
     headers: {
       "Content-Type": "application/zip",
-      "Content-Disposition": `attachment; filename="bunker-exportacao-${hojeISO()}.zip"`,
+      "Content-Disposition": `attachment; filename="${nome}"`,
       "Cache-Control": "no-store",
     },
   });
