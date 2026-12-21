@@ -15,7 +15,7 @@ import { listarMecanicos } from "@/lib/equipe";
 import { data, dataHora, diasDesde, moeda, numeroCampo, ORDEM_SITUACOES, placa, SITUACOES } from "@/lib/formato";
 import { usuarioAtual } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
-import type { Cliente, Conta, ItemOS, Lancamento, Moto, OrdemServico } from "@/lib/tipos";
+import type { Cliente, Conta, ItemOS, Lancamento, MaquinaCartao, Moto, OrdemServico } from "@/lib/tipos";
 import { linkWhatsApp } from "@/lib/whatsapp";
 import { estornarRecebimento, receberOS } from "../../caixa/actions";
 import { aplicarKit } from "../../kits/actions";
@@ -37,7 +37,7 @@ export default async function PaginaOS({ params }: PageProps<"/os/[id]">) {
   const { data: os } = await supabase.from("ordens_servico").select("*").eq("id", id).maybeSingle<OrdemServico>();
   if (!os) notFound();
 
-  const [{ data: cliente }, { data: moto }, { data: itens }, { data: pecas }, { data: servicos }, mecanicos, { data: pagos }, { data: contas }, { data: cfg }, site] =
+  const [{ data: cliente }, { data: moto }, { data: itens }, { data: pecas }, { data: servicos }, mecanicos, { data: pagos }, { data: contas }, { data: maquinas }, { data: cfg }, site] =
     await Promise.all([
       supabase.from("clientes").select("*").eq("id", os.cliente_id).single<Cliente>(),
       supabase.from("motos").select("*").eq("id", os.moto_id).single<Moto>(),
@@ -49,6 +49,7 @@ export default async function PaginaOS({ params }: PageProps<"/os/[id]">) {
         ? supabase.from("lancamentos").select("*").eq("os_id", id).eq("tipo", "entrada").order("criado_em")
         : Promise.resolve({ data: [] }),
       balcao ? supabase.from("contas").select("*").eq("ativo", true).order("nome") : Promise.resolve({ data: [] }),
+      balcao ? supabase.from("maquinas_cartao").select("*").eq("ativo", true).order("nome") : Promise.resolve({ data: [] }),
       supabase.from("configuracoes").select("chave, valor").in("chave", ["checklist_entrada_ativo", "checklist_itens"]),
       enderecoSite(),
     ]);
@@ -72,6 +73,11 @@ export default async function PaginaOS({ params }: PageProps<"/os/[id]">) {
   const recebido = recebimentos.reduce((s, l) => s + Number(l.valor), 0);
   const falta = Math.max(Number(os.total_liquido) - recebido, 0);
   const lista = (itens ?? []) as ItemOS[];
+  // Só o dono enxerga custo: avisa se algum item sai por menos do que a peça custou.
+  const { data: custos } =
+    u.perfil === "dono" ? await supabase.from("produtos").select("id, custo, descricao").in("id", lista.map((i) => i.produto_id).filter((x): x is string => Boolean(x))) : { data: [] };
+  const custoDe = new Map((custos ?? []).map((c) => [c.id, Number(c.custo)]));
+  const abaixoDoCusto = lista.filter((i) => i.situacao === "aprovado" && i.produto_id && Number(i.valor_unitario) < (custoDe.get(i.produto_id) ?? 0));
   const nomeMecanico = Object.fromEntries(mecanicos.map((m) => [m.id, m.nome]));
   const fechada = os.situacao === "entregue" || os.situacao === "cancelada";
 
@@ -113,6 +119,12 @@ export default async function PaginaOS({ params }: PageProps<"/os/[id]">) {
         {os.finalizada_em && <span className="text-apagado">Entregue em {dataHora(os.finalizada_em)}</span>}
       </div>
 
+      {abaixoDoCusto.length > 0 && (
+        <p className="mt-4 rounded-md border border-ferrugem/60 bg-ferrugem/10 p-3 text-sm text-papel" role="alert">
+          Atenção: {abaixoDoCusto.map((i) => i.descricao).join(", ")} {abaixoDoCusto.length === 1 ? "está" : "estão"} saindo por menos do que custou.
+        </p>
+      )}
+
       <div className="mt-4 flex flex-wrap gap-2">
         <a href={`/imprimir/os/${os.id}`} target="_blank" rel="noreferrer" className="botao-secundario">
           <Printer size={16} aria-hidden /> Imprimir / PDF
@@ -125,6 +137,9 @@ export default async function PaginaOS({ params }: PageProps<"/os/[id]">) {
         </a>
         <a href={`/imprimir/os/${os.id}?modo=cupom`} target="_blank" rel="noreferrer" className="botao-secundario">
           Cupom 80 mm
+        </a>
+        <a href={`/imprimir/os/${os.id}?modo=termo`} target="_blank" rel="noreferrer" className="botao-secundario">
+          Termo de consentimento
         </a>
         <BotaoCopiar valor={linkAprovacao} texto="Copiar link do cliente" />
         {whatsappPronta && (os.situacao === "pronta" || os.situacao === "entregue") && (
@@ -347,7 +362,7 @@ export default async function PaginaOS({ params }: PageProps<"/os/[id]">) {
           )}
           {falta > 0 && (
             <div className="cartao p-4">
-              <FormRecebimento acao={receberOS} osId={os.id} falta={falta} contas={(contas ?? []) as Conta[]} />
+              <FormRecebimento acao={receberOS} osId={os.id} falta={falta} contas={(contas ?? []) as Conta[]} maquinas={(maquinas ?? []) as MaquinaCartao[]} />
               <p className="mt-2 text-xs text-apagado">Pode receber em partes (ex.: metade no Pix e metade no cartão). Dinheiro só entra com o caixa aberto.</p>
             </div>
           )}

@@ -70,6 +70,14 @@ export const MENU: GrupoMenu[] = [
         descricao: "Horários marcados, confirmação no WhatsApp e abertura da OS quando a moto chega.",
       },
       {
+        rotulo: "Relacionamento",
+        href: "/relacionamento",
+        icone: "users",
+        fase: 0,
+        perfis: ["dono", "atendente"],
+        descricao: "Clientes sumidos, aniversariantes e devedores, com mensagem pronta no WhatsApp.",
+      },
+      {
         rotulo: "Lembretes",
         href: "/lembretes",
         icone: "bell",
@@ -138,6 +146,14 @@ export const MENU: GrupoMenu[] = [
         fase: 0,
         perfis: ["dono"],
         descricao: "Lançamentos com categoria e conta, vencimentos e lançamentos fixos.",
+      },
+      {
+        rotulo: "Recibo avulso",
+        href: "/recibo",
+        icone: "receipt",
+        fase: 0,
+        perfis: ["dono", "atendente"],
+        descricao: "Recibo em PDF para quem pagou fora de uma OS.",
       },
       {
         rotulo: "Comissões",

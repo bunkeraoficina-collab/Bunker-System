@@ -16,7 +16,7 @@ type Linha = { rotulo: string; valores: number[]; destaque?: boolean; negativo?:
 export default async function PaginaRelatorios({ searchParams }: PageProps<"/relatorios">) {
   await exigirDono();
   const sp = await searchParams;
-  const aba = sp.aba === "ranking" ? "ranking" : "dre";
+  const aba = sp.aba === "ranking" ? "ranking" : sp.aba === "auditoria" ? "auditoria" : "dre";
   const hoje = hojeISO();
   const supabase = await criarClienteServidor();
 
@@ -24,8 +24,69 @@ export default async function PaginaRelatorios({ searchParams }: PageProps<"/rel
     <div className="mt-4 flex gap-2">
       <Link href="/relatorios" className={aba === "dre" ? "botao" : "botao-secundario"}>DRE mês a mês</Link>
       <Link href="/relatorios?aba=ranking" className={aba === "ranking" ? "botao" : "botao-secundario"}>O que mais sai</Link>
+      <Link href="/relatorios?aba=auditoria" className={aba === "auditoria" ? "botao" : "botao-secundario"}>Itens removidos e retrabalho</Link>
     </div>
   );
+
+  if (aba === "auditoria") {
+    const [{ data: removidos }, { data: retornos }] = await Promise.all([
+      supabase
+        .from("historico_alteracoes")
+        .select("id, registro_id, dados_antes, usuario_nome, criado_em")
+        .eq("tabela", "itens_os")
+        .eq("acao", "apagou")
+        .order("criado_em", { ascending: false })
+        .limit(100),
+      supabase
+        .from("ordens_servico")
+        .select("id, numero, aberta_em, total_liquido, garantia_de, clientes(nome), motos(placa)")
+        .not("garantia_de", "is", null)
+        .order("aberta_em", { ascending: false })
+        .limit(100),
+    ]);
+    const osIds = [...new Set((removidos ?? []).map((r) => String((r.dados_antes as Record<string, unknown> | null)?.os_id ?? "")).filter(Boolean))];
+    const { data: osDosRemovidos } = osIds.length ? await supabase.from("ordens_servico").select("id, numero").in("id", osIds) : { data: [] };
+    const numeroOS = new Map((osDosRemovidos ?? []).map((o) => [o.id, o.numero]));
+    const lista = (retornos ?? []) as unknown as { id: string; numero: number; aberta_em: string; total_liquido: number; clientes: { nome: string } | null; motos: { placa: string } | null }[];
+    return (
+      <div className="mx-auto max-w-5xl">
+        <h1 className="titulo-pagina">Relatórios e DRE</h1>
+        {abas}
+        <h2 className="mt-6 mb-2 font-display text-xl font-bold uppercase tracking-wide text-papel">Itens removidos de OS</h2>
+        <p className="mb-3 text-sm text-apagado">Quem tirou cada item de uma OS e quando (últimos 100). Item recusado pelo cliente não entra aqui: ele continua na OS.</p>
+        <ul className="cartao divide-y divide-borda text-sm">
+          {(removidos ?? []).length === 0 && <li className="p-4 text-apagado">Nenhum item removido.</li>}
+          {(removidos ?? []).map((r) => {
+            const d = (r.dados_antes ?? {}) as Record<string, unknown>;
+            const osId = String(d.os_id ?? "");
+            return (
+              <li key={r.id} className="flex flex-wrap items-center gap-3 px-4 py-2">
+                <span className="font-mono text-xs text-apagado">{data(r.criado_em)}</span>
+                {numeroOS.get(osId) ? <Link href={`/os/${osId}`} className="font-mono text-amarelo">OS #{numeroOS.get(osId)}</Link> : <span className="font-mono text-apagado">OS apagada</span>}
+                <span className="text-papel">{String(d.descricao ?? "")}</span>
+                <span className="font-mono text-apagado">{String(d.quantidade ?? "")} x {moeda(Number(d.valor_unitario ?? 0))}</span>
+                <span className="ml-auto text-apagado">por {r.usuario_nome ?? "—"}</span>
+              </li>
+            );
+          })}
+        </ul>
+        <h2 className="mt-8 mb-2 font-display text-xl font-bold uppercase tracking-wide text-papel">Retornos em garantia (retrabalho)</h2>
+        <p className="mb-3 text-sm text-apagado">OS abertas como retorno de uma OS anterior. Aqui aparece quanto o retrabalho está custando em tempo e peças.</p>
+        <ul className="cartao divide-y divide-borda text-sm">
+          {lista.length === 0 && <li className="p-4 text-apagado">Nenhum retorno em garantia.</li>}
+          {lista.map((o) => (
+            <li key={o.id} className="flex flex-wrap items-center gap-3 px-4 py-2">
+              <Link href={`/os/${o.id}`} className="font-mono text-amarelo">#{o.numero}</Link>
+              <span className="text-papel">{o.clientes?.nome}</span>
+              <span className="font-mono text-apagado">{o.motos?.placa}</span>
+              <span className="text-apagado">{data(o.aberta_em)}</span>
+              <span className="ml-auto font-mono">{moeda(o.total_liquido)}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
 
   if (aba === "dre") {
     const ano = typeof sp.ano === "string" && /^\d{4}$/.test(sp.ano) ? sp.ano : hoje.slice(0, 4);

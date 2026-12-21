@@ -6,7 +6,8 @@ import { moeda, numeroCampo } from "@/lib/formato";
 import { usuarioAtual } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import type { Produto, Servico } from "@/lib/tipos";
-import { salvarProduto, salvarServico } from "./actions";
+import { BotaoAcao } from "@/components/botao-acao";
+import { importarCatalogoBase, reajustarPrecos, salvarProduto, salvarServico } from "./actions";
 
 export const metadata: Metadata = { title: "Peças e serviços" };
 
@@ -19,7 +20,11 @@ function CamposProduto({ p, dono }: { p?: Produto; dono: boolean }) {
       <Campo rotulo="Código" name="codigo" id={`c-${s}`} defaultValue={p?.codigo ?? ""} />
       <Campo rotulo="Marca" name="marca" id={`m-${s}`} defaultValue={p?.marca ?? ""} />
       {dono && <Campo rotulo="Custo (R$)" name="custo" id={`cu-${s}`} inputMode="decimal" defaultValue={numeroCampo(p?.custo)} />}
-      <Campo rotulo="Preço de venda (R$)" name="preco_venda" id={`pv-${s}`} inputMode="decimal" defaultValue={numeroCampo(p?.preco_venda)} />
+      <Campo rotulo="Preço na OS (R$)" name="preco_venda" id={`pv-${s}`} inputMode="decimal" defaultValue={numeroCampo(p?.preco_venda)} />
+      <Campo rotulo="Preço no balcão (R$)" name="preco_balcao" id={`pb-${s}`} inputMode="decimal" placeholder="igual ao da OS" defaultValue={numeroCampo(p?.preco_balcao)} />
+      <Campo rotulo="Localização (prateleira)" name="localizacao" id={`lo-${s}`} defaultValue={p?.localizacao ?? ""} />
+      <Campo rotulo="Códigos similares" name="codigos_similares" id={`cs-${s}`} defaultValue={p?.codigos_similares ?? ""} />
+      <Campo rotulo="Serve nas motos" name="aplicacao_motos" id={`ap-${s}`} placeholder="CG 160, Fan 160..." defaultValue={p?.aplicacao_motos ?? ""} className="sm:col-span-2" />
       <Campo rotulo="Estoque" name="estoque_atual" id={`e-${s}`} inputMode="decimal" defaultValue={numeroCampo(p?.estoque_atual)} />
       <Campo rotulo="Estoque mínimo" name="estoque_minimo" id={`em-${s}`} inputMode="decimal" defaultValue={numeroCampo(p?.estoque_minimo)} />
       {p && (
@@ -39,6 +44,12 @@ function CamposServico({ s }: { s?: Servico }) {
       <Campo rotulo="Descrição *" name="descricao" id={`sd-${k}`} required defaultValue={s?.descricao} className="sm:col-span-2" />
       <Campo rotulo="Preço (R$)" name="preco" id={`sp-${k}`} inputMode="decimal" defaultValue={numeroCampo(s?.preco)} />
       <Campo rotulo="Tempo estimado (min)" name="tempo_estimado_min" id={`st-${k}`} inputMode="numeric" defaultValue={s?.tempo_estimado_min ?? ""} />
+      <Campo rotulo="Vida útil (km)" name="vida_util_km" id={`sk-${k}`} inputMode="numeric" defaultValue={s?.vida_util_km ?? ""} />
+      <Campo rotulo="Vida útil (meses)" name="vida_util_meses" id={`sm-${k}`} inputMode="numeric" defaultValue={s?.vida_util_meses ?? ""} />
+      <Campo rotulo="Modelo de moto" name="modelo_moto" id={`sx-${k}`} defaultValue={s?.modelo_moto ?? ""} />
+      <label className="flex items-center gap-2 self-end pb-3 text-sm">
+        <input type="checkbox" name="terceiro" defaultChecked={s?.terceiro ?? false} className="size-4 accent-amarelo" /> Serviço de terceiro
+      </label>
       {s && (
         <label className="flex items-center gap-2 self-end pb-3 text-sm">
           <input type="checkbox" name="ativo" defaultChecked={s.ativo} className="size-4 accent-amarelo" /> Ativo
@@ -60,7 +71,7 @@ export default async function PaginaCatalogo({ searchParams }: PageProps<"/catal
   let servicos: Servico[] = [];
   if (tipo === "pecas") {
     let c = supabase.from("produtos").select("*").order("ativo", { ascending: false }).order("descricao").limit(300);
-    if (termo) c = c.or(`descricao.ilike.%${termo}%,codigo.ilike.%${termo}%,marca.ilike.%${termo}%`);
+    if (termo) c = c.or(`descricao.ilike.%${termo}%,codigo.ilike.%${termo}%,marca.ilike.%${termo}%,codigos_similares.ilike.%${termo}%,aplicacao_motos.ilike.%${termo}%,localizacao.ilike.%${termo}%`);
     produtos = ((await c).data ?? []) as Produto[];
   } else {
     let c = supabase.from("servicos").select("*").order("ativo", { ascending: false }).order("descricao").limit(300);
@@ -102,6 +113,19 @@ export default async function PaginaCatalogo({ searchParams }: PageProps<"/catal
         </div>
       </details>
 
+      <div className="mt-4 flex flex-wrap items-end gap-3">
+        {usuario.perfil !== "mecanico" && (
+          <BotaoAcao acao={importarCatalogoBase} campos={{}} className="botao-secundario">
+            Adicionar peças e serviços comuns de moto
+          </BotaoAcao>
+        )}
+        {dono && tipo === "pecas" && (
+          <FormAcao acao={reajustarPrecos} botao="Reajustar" enviando="Reajustando..." botaoClasse="botao-secundario" className="flex items-end gap-2">
+            <Campo rotulo="Reajustar todos os preços em (%)" name="percentual" inputMode="decimal" placeholder="ex.: 8" />
+          </FormAcao>
+        )}
+      </div>
+
       <div className="mt-6 flex gap-3">
         <Busca valor={termo} placeholder={tipo === "pecas" ? "Buscar peça por nome, código ou marca" : "Buscar serviço"} ocultos={{ tipo }} />
       </div>
@@ -116,6 +140,7 @@ export default async function PaginaCatalogo({ searchParams }: PageProps<"/catal
               {p.codigo && <span className="font-mono text-xs text-apagado">{p.codigo}</span>}
               <span className="text-papel">{p.descricao}</span>
               {p.marca && <span className="text-sm text-apagado">{p.marca}</span>}
+              {p.localizacao && <span className="rounded bg-parede px-1.5 text-xs text-apagado">{p.localizacao}</span>}
               <span
                 className={`ml-auto font-mono text-xs ${Number(p.estoque_atual) <= Number(p.estoque_minimo) ? "text-ferrugem" : "text-apagado"}`}
                 title="Estoque"
@@ -137,6 +162,7 @@ export default async function PaginaCatalogo({ searchParams }: PageProps<"/catal
             <summary className="flex cursor-pointer flex-wrap items-center gap-3 px-4 py-3">
               <span className="text-papel">{s.descricao}</span>
               {s.tempo_estimado_min != null && <span className="font-mono text-xs text-apagado">{s.tempo_estimado_min} min</span>}
+              {s.terceiro && <span className="rounded bg-parede px-1.5 text-xs text-apagado">terceiro</span>}
               <span className="ml-auto font-mono text-papel">{moeda(s.preco)}</span>
             </summary>
             <div className="border-t border-borda p-4">

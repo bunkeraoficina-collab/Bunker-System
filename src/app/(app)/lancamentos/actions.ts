@@ -137,3 +137,19 @@ export async function gerarFixos(_: Resultado, form: FormData): Promise<Resultad
   revalidar();
   return { ok: data ? `${data} lançamento(s) criado(s) para ${mes.split("-").reverse().join("/")}.` : "Nada novo: os fixos desse mês já estavam lançados." };
 }
+
+/** Dá baixa de uma vez em todas as contas a pagar em aberto até uma data (e de um fornecedor, se escolhido). */
+export async function baixarEmLote(_: Resultado, form: FormData): Promise<Resultado> {
+  await exigirDono();
+  const ate = texto(form, "ate");
+  if (!ate || !/^\d{4}-\d{2}-\d{2}$/.test(ate)) return { erro: "Informe até que data de vencimento." };
+  const fornecedor = texto(form, "fornecedor_id");
+  const supabase = await criarClienteServidor();
+  let q = supabase.from("lancamentos").update({ pago_em: hojeISO() }).eq("tipo", "saida").is("pago_em", null).lte("vencimento", ate);
+  if (fornecedor) q = q.eq("fornecedor_id", fornecedor);
+  const { data, error } = await q.select("id, valor");
+  if (error) return { erro: erroDoBanco(error) };
+  revalidar();
+  const total = (data ?? []).reduce((s, l) => s + Number(l.valor), 0);
+  return { ok: `${data?.length ?? 0} contas pagas, total R$ ${total.toFixed(2).replace(".", ",")}.` };
+}

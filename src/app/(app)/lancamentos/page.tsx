@@ -11,7 +11,7 @@ import { termoBusca } from "@/components/busca";
 import { exigirDono } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import type { Lancamento } from "@/lib/tipos";
-import { apagarFixo, apagarLancamento, baixarLancamento, criarLancamento, gerarFixos, salvarFixo } from "./actions";
+import { apagarFixo, apagarLancamento, baixarEmLote, baixarLancamento, criarLancamento, gerarFixos, salvarFixo } from "./actions";
 
 export const metadata: Metadata = { title: "Contas a pagar e receber" };
 
@@ -264,6 +264,20 @@ export default async function PaginaLancamentos({ searchParams }: PageProps<"/la
       <h2 className="mt-8 mb-3 font-display text-xl font-bold uppercase tracking-wide text-papel">Novo lançamento</h2>
       <div className="cartao p-4">
         <FormLancamento acao={criarLancamento} {...listas} hoje={hoje} />
+        <details className="cartao mt-3">
+          <summary className="cursor-pointer p-4 font-medium text-amarelo">Pagar várias contas de uma vez</summary>
+          <FormAcao acao={baixarEmLote} botao="Dar baixa" enviando="Baixando..." botaoClasse="botao-secundario" className="flex flex-wrap items-end gap-3 border-t border-borda p-4">
+            <Campo rotulo="Contas a pagar vencendo até" name="ate" type="date" defaultValue={hoje} />
+            <div>
+              <label className="rotulo" htmlFor="lote-fornecedor">Só deste fornecedor</label>
+              <select id="lote-fornecedor" name="fornecedor_id" className="campo" defaultValue="">
+                <option value="">Todos</option>
+                {listas.fornecedores.map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}
+              </select>
+            </div>
+            <p className="w-full text-xs text-apagado">Marca como pagas hoje todas as saídas em aberto que vencem até a data. Confira a lista antes: dá para reabrir uma por uma.</p>
+          </FormAcao>
+        </details>
       </div>
     </div>
   );
