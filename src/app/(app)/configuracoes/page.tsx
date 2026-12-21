@@ -30,6 +30,13 @@ export default async function PaginaConfiguracoes() {
       </div>
       <div className="cartao mb-6 flex flex-wrap items-center justify-between gap-3 p-4">
         <div>
+          <p className="font-medium text-papel">Cópias de segurança</p>
+          <p className="text-sm text-apagado">Cópia automática diária guardada fora do banco (Cloudflare), com as últimas 30 diárias e 12 mensais, e o registro de quem baixou.</p>
+        </div>
+        <Link href="/configuracoes/copias" className="botao-secundario">Ver cópias</Link>
+      </div>
+      <div className="cartao mb-6 flex flex-wrap items-center justify-between gap-3 p-4">
+        <div>
           <p className="font-medium text-papel">Importar dados</p>
           <p className="text-sm text-apagado">Traz o backup do OficinaSystem (ZIP com um CSV por tipo). Adicionar só o que é novo ou sobrescrever tudo, com prévia antes e botão de desfazer depois.</p>
         </div>

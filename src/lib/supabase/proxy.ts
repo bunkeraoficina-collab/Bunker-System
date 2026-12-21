@@ -1,8 +1,11 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-/** Login e o link do orçamento que o cliente abre (/o/<token>). */
-const ROTAS_PUBLICAS = ["/login", "/o/"];
+/**
+ * Login, o link do orçamento que o cliente abre (/o/<token>) e a cópia automática
+ * (chamada pelo próprio Worker com a chave secreta; a rota confere).
+ */
+const ROTAS_PUBLICAS = ["/login", "/o/", "/api/copia-automatica"];
 
 /** Renova a sessão a cada requisição e manda quem não está logado para /login. */
 export async function atualizarSessao(request: NextRequest, cabecalhos: Headers = request.headers) {
