@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { Casca } from "@/components/casca";
 import { alertaCopias, type RegistroCopia } from "@/lib/copias/regras";
 import { itensVisiveis } from "@/lib/menu";
@@ -19,6 +20,11 @@ async function alertaDoDono(): Promise<string | null> {
 
 export default async function LayoutApp({ children }: LayoutProps<"/">) {
   const usuario = await usuarioAtual();
+  // Dono: verificação em duas etapas obrigatória. Sem ela ligada, vai direto para ligar.
+  if (usuario.perfil === "dono") {
+    const { data: nivel } = await (await criarClienteServidor()).auth.mfa.getAuthenticatorAssuranceLevel();
+    if (nivel?.nextLevel !== "aal2") redirect("/login/duas-etapas");
+  }
   const alerta = usuario.perfil === "dono" ? await alertaDoDono() : null;
 
   return (

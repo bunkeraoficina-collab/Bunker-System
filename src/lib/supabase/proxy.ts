@@ -46,6 +46,17 @@ export async function atualizarSessao(request: NextRequest, cabecalhos: Headers 
     return NextResponse.redirect(url);
   }
 
+  // Verificação em duas etapas ligada e o código ainda não digitado nesta sessão: só a tela do código.
+  if (logado && !publica) {
+    const { data: nivel } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (nivel?.currentLevel === "aal1" && nivel.nextLevel === "aal2") {
+      const url = request.nextUrl.clone();
+      url.pathname = "/login/codigo";
+      url.search = "";
+      return NextResponse.redirect(url);
+    }
+  }
+
   if (logado && caminho === "/login") {
     const url = request.nextUrl.clone();
     url.pathname = "/";
