@@ -8,9 +8,13 @@ export type ClienteLocal = { id: string; nome: string; telefone: string | null }
 export type MotoLocal = { id: string; cliente_id: string; placa: string; modelo: string; marca: string | null };
 
 export type OSPendente = {
-  id: string; // id local
+  /** Id local, que vira o id da OS no servidor: reenviar nunca cria uma segunda OS. */
+  id: string;
   provisorio: string; // número provisório mostrado ao usuário: P-1, P-2...
   criado_em: string;
+  /** Quem abriu a OS neste aparelho: só essa pessoa envia (a OS sai no nome dela). */
+  usuario_id?: string;
+  usuario_nome?: string;
   cliente: { id?: string; nome: string; telefone?: string };
   moto: { id?: string; placa: string; modelo: string; marca?: string };
   km_entrada?: number;
@@ -22,7 +26,19 @@ export type OSPendente = {
   os_id?: string;
   numero?: number;
   erro?: string;
+  tentativas?: number;
+  ultima_tentativa?: string;
 };
+
+/** Situação da sincronização guardada no aparelho (aparece na barra do modo offline). */
+export type EstadoSinc = {
+  /** Última vez que tudo do usuário subiu e a cópia de clientes/motos foi atualizada. */
+  ultima_ok?: string;
+  ultima_tentativa?: string;
+  erro?: string;
+};
+
+export type UsuarioLocal = { id: string; nome: string };
 
 const NOME = "bunker-offline";
 const VERSAO = 1;
@@ -59,7 +75,7 @@ export const gravarCache = (chave: string, valor: unknown) => operar<IDBValidKey
 
 /** Ao sair: apaga a cópia de clientes e motos guardada no aparelho (a fila de OS fica). */
 export async function apagarCopiaLocal(): Promise<void> {
-  for (const chave of ["clientes", "motos", "atualizado_em"]) {
+  for (const chave of ["clientes", "motos", "atualizado_em", "usuario", "sinc"]) {
     await operar<undefined>("cache", "readwrite", (s) => s.delete(chave));
   }
 }

@@ -26,6 +26,17 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 
 ## Registro de alterações
 
+### 21/12/2026 — Frente E: modo offline mostra o que falta subir
+
+**O que mudou**
+- Barra do modo offline mostra **quantas OS faltam subir, o horário da última sincronização e as falhas** (por OS e geral). Com tudo em dia, fica só um selo discreto "Sincronizado hoje 14:32" no canto; clicar abre o painel com a lista.
+- **OS aberta offline aparece uma vez só**: o id criado no aparelho vira o id da OS no servidor. Se o envio chegou e a resposta se perdeu, o reenvio acha a mesma OS em vez de criar outra (antes podia duplicar).
+- **Fila ligada a quem abriu a OS**: cada OS guarda o usuário que a abriu. Se outra pessoa entrar no mesmo aparelho, as OS do colega ficam em "De outro usuário" e só sobem quando ele entrar de novo (a OS sai no nome certo). OS antigas sem usuário registrado sobem com quem estiver logado.
+- Cada OS da fila mostra quando foi aberta, por quem, quantas tentativas e o motivo do erro.
+- Código: regras puras em `src/lib/offline/fila.ts` e `sincronizar.ts` (testáveis), parte do navegador em `navegador.ts`. Testes: `tests/offline.test.ts` (resposta perdida, queda no meio, troca de usuário, horário).
+
+**Por quê**: relatório de auditoria de 21/12/2026, funções sugeridas ("no modo offline, mostrar o que falta sincronizar e o horário da última sincronização").
+
 ### 21/12/2026 — Frente B: SQL aplicado e PR 22 mesclado
 
 - `20261221000201` e `20261221000202` aplicadas juntas pelo apply_migration daqui (o dono confirmou no PC) e conferidas no banco: funções novas presentes, `cancelar_venda(uuid)` antiga removida, RLS e gatilho de histórico nas 3 tabelas novas, sem acesso para anon. OS #109 ficou paga sem crédito.
