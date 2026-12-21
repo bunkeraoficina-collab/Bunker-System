@@ -29,6 +29,7 @@ import {
   Wrench,
   X,
   type LucideIcon,
+  Upload,
 } from "lucide-react";
 import type { GrupoMenu } from "@/lib/menu";
 import { sair } from "@/app/login/actions";
@@ -47,6 +48,7 @@ const ICONES: Record<string, LucideIcon> = {
   shield: ShieldCheck,
   history: History,
   settings: Settings,
+  upload: Upload,
   calendar: CalendarDays,
   cart: ShoppingCart,
   boxes: Boxes,

@@ -73,3 +73,54 @@ export function criarZip(arquivos: { nome: string; conteudo: string }[]): Uint8A
   }
   return saida;
 }
+
+/**
+ * Lê um ZIP (sem compressão ou "deflate", o que o Windows, o Excel e o OficinaSystem geram)
+ * e devolve os arquivos de texto pelo nome (sem pastas, em minúsculas). Roda no navegador,
+ * sem biblioteca: usa o DecompressionStream nativo.
+ */
+export async function lerZip(bytes: Uint8Array, limiteBytes = 50_000_000): Promise<Map<string, Uint8Array>> {
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  // Fim do diretório central: procura de trás para frente (pode haver comentário no fim).
+  let fim = -1;
+  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65_557); i--) {
+    if (dv.getUint32(i, true) === 0x06054b50) { fim = i; break; }
+  }
+  if (fim < 0) throw new Error("O arquivo não é um ZIP válido.");
+  const total = dv.getUint16(fim + 10, true);
+  let pos = dv.getUint32(fim + 16, true);
+  const dec = new TextDecoder();
+  const saida = new Map<string, Uint8Array>();
+  let somado = 0;
+
+  for (let n = 0; n < total; n++) {
+    if (pos + 46 > bytes.length || dv.getUint32(pos, true) !== 0x02014b50) throw new Error("O ZIP está corrompido.");
+    const metodo = dv.getUint16(pos + 10, true);
+    const comprimido = dv.getUint32(pos + 20, true);
+    const tamanho = dv.getUint32(pos + 24, true);
+    const tamNome = dv.getUint16(pos + 28, true);
+    const tamExtra = dv.getUint16(pos + 30, true);
+    const tamComent = dv.getUint16(pos + 32, true);
+    const local = dv.getUint32(pos + 42, true);
+    const nomeCompleto = dec.decode(bytes.subarray(pos + 46, pos + 46 + tamNome));
+    pos += 46 + tamNome + tamExtra + tamComent;
+
+    if (nomeCompleto.endsWith("/")) continue; // pasta
+    somado += tamanho;
+    if (somado > limiteBytes) throw new Error("O ZIP é grande demais para importar.");
+    if (local + 30 > bytes.length || dv.getUint32(local, true) !== 0x04034b50) throw new Error("O ZIP está corrompido.");
+    const inicio = local + 30 + dv.getUint16(local + 26, true) + dv.getUint16(local + 28, true);
+    const bruto = bytes.subarray(inicio, inicio + comprimido);
+
+    let dados: Uint8Array;
+    if (metodo === 0) dados = bruto;
+    else if (metodo === 8) {
+      const fluxo = new Blob([bruto as BlobPart]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      dados = new Uint8Array(await new Response(fluxo).arrayBuffer());
+    } else throw new Error(`O arquivo ${nomeCompleto} está compactado de um jeito que o sistema não lê.`);
+
+    const nome = (nomeCompleto.split("/").pop() ?? nomeCompleto).toLowerCase();
+    saida.set(nome, dados);
+  }
+  return saida;
+}

@@ -187,6 +187,14 @@ export const MENU: GrupoMenu[] = [
       { rotulo: "Usuários", href: "/usuarios", icone: "shield", fase: 0, perfis: ["dono"] },
       { rotulo: "Histórico", href: "/historico", icone: "history", fase: 0, perfis: ["dono"] },
       { rotulo: "Configurações", href: "/configuracoes", icone: "settings", fase: 0, perfis: ["dono"] },
+      {
+        rotulo: "Importar dados",
+        href: "/configuracoes/importar",
+        icone: "upload",
+        fase: 0,
+        perfis: ["dono"],
+        descricao: "Traz o backup do OficinaSystem (ZIP com CSVs): adicionar ou sobrescrever, com prévia e desfazer.",
+      },
     ],
   },
 ];

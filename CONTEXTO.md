@@ -22,9 +22,28 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 | 3 | Estoque, compras, kits de revisão, comissões, agenda, PDV | Pronta no código; banco aplicado no Supabase |
 | 4 | Histórico da moto, lembretes, garantia, link de acompanhamento, pesquisa, DRE e relatórios | Pronta no código; banco aplicado no Supabase |
 | 5 | Notas fiscais via emissor | Estrutura pronta (registro manual), banco aplicado; falta o contador definir regime e emissor |
-| Virada | Importar dados do OficinaSystem | A fazer |
+| Virada | Importar dados do OficinaSystem | Tela pronta no código (Configurações > Importar dados); falta o dono rodar o SQL `20261221000002` e importar o ZIP |
 
 ## Registro de alterações
+
+### 21/12/2026 — Importar dados do OficinaSystem (Adicionar, Sobrescrever e Desfazer)
+
+**O que mudou**
+- Tela nova **Configurações > Importar dados** (`/configuracoes/importar`, só o dono; item no menu Administração). Lê o ZIP de backup do OficinaSystem (um CSV por tipo, separado por `;`) e importa clientes, motos, fornecedores, peças, serviços, máquinas de cartão, OS com itens e o financeiro (contas a receber/pagar e pagamentos viram lançamentos). Formato fixo: o do arquivo `backup_completo_2026-12-21.zip`; o sistema confere arquivos e colunas antes de tudo.
+- Conferido: o ZIP enviado em 21/12 **não** é o "Baixar backup" do Bunker (aquele usa os nomes das tabelas do Bunker: `motos`, `ordens_servico`, `itens_os`...). É o backup do OficinaSystem (`id_interno`, `veiculos`, `os_itens`...). A importação segue esse formato.
+- Modos: **Adicionar** (compara e só traz o que é novo; chaves: CPF/CNPJ ou nome do cliente, placa, código ou nome+marca da peça, nome do serviço, CNPJ ou nome do fornecedor, nome da máquina, número+placa da OS, referência do lançamento) e **Sobrescrever** (apaga os dados da oficina e põe os do arquivo; ficam usuários, configurações, contas, categorias, lançamentos fixos e caixas; exige digitar SOBRESCREVER).
+- Prévia antes de gravar: por tipo, quantos estão no arquivo, novos, já existentes e com erro (com a lista das linhas com erro e os ajustes feitos). A prévia roda a importação de verdade no banco e desfaz na hora.
+- **Desfazer**: antes de cada importação o banco guarda uma cópia de todas as tabelas de dados em `importacoes_dados.backup`; Desfazer volta tudo para essa cópia (inclusive o que foi feito depois). Só a importação mais recente pode ser desfeita; para voltar mais, uma de cada vez.
+- Migração `20261221000002_importar_dados.sql`: tabela `importacoes_dados` (RLS: só o dono lê; ninguém grava direto) com gatilho de histórico; funções `importar_dados` e `desfazer_importacao` (security definer, conferem `eh_dono()`, uma transação só) e funções internas sem acesso pela API. Durante a importação os gatilhos das tabelas de dados ficam desligados (não mexe no estoque, não recalcula OS uma a uma, não enche o histórico com milhares de linhas); as chaves estrangeiras continuam valendo, e os totais das OS são recalculados no fim. `registrar_alteracao()` passou a não copiar a coluna `backup` para o histórico.
+- O navegador manda os dados direto para o Supabase (`rpc`), sem passar pelo Worker da Cloudflare (sem limite de tamanho/tempo do Worker). Leitor de ZIP com deflate em `src/lib/zip.ts` (`lerZip`, sem biblioteca); conversão em `src/lib/importar-oficinasystem.ts`.
+- Regras da conversão: OS mantêm o número do OficinaSystem (a numeração continua do maior); "Finalizada" e "Paga" viram Entregue; item com `aprovado = 2` vira recusado e `status = 0` (apagado) fica de fora; desconto por item vira desconto da OS; peça ou serviço pelo nome no cadastro (sem cadastro, `terceirizado = 1` = peça); moto sem placa entra como `SEMPLACA<n>`; OS cuja moto é de outro cliente fica no dono atual da moto, com nota interna; pagamento vira lançamento pago (taxa do cartão em R$, máquina, parcelas), saldo em aberto vira lançamento pendente; recebimento de "Venda de OS" é ligado à OS do mesmo cliente com o mesmo valor. Bandeiras e PDV não entram (o Bunker não tem bandeiras; o PDV do arquivo veio vazio).
+- Teste com o ZIP real num Postgres local com todas as migrações: 133 clientes, 158 motos (17 sem placa), 6 fornecedores, 212 peças, 85 serviços, 3 máquinas, 186 OS, 1.422 itens e 34 lançamentos (todos ligados à OS), 0 linhas com erro; soma das OS igual à do OficinaSystem (diferença de R$ 0,03 de arredondamento). Adicionar de novo: tudo "já existe". Desfazer, sobrescrever e desfazer em cadeia voltaram o banco certinho; perfil que não é dono é recusado.
+
+**Pendente**
+- Dono: rodar `banco/20261221000002_importar_dados.sql` no SQL Editor, publicar (mesclar o PR) e importar o ZIP pela tela. **Os dados de produção não foram importados por aqui.**
+- A tela não importa o ZIP do próprio "Baixar backup" do Bunker (formato diferente). Se quiserem restaurar por ele, é outro passo.
+
+**Por quê**: pedido do dono de importar os dados do sistema atual e ter uma opção de importação com sobrescrever, adicionar e desfazer.
 
 ### 21/12/2026 — Aviso de moto pronta no WhatsApp
 
