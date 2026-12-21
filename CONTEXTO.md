@@ -26,6 +26,11 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 
 ## Registro de alterações
 
+### 21/12/2026 — Frente B: SQL aplicado e PR 22 mesclado
+
+- `20261221000201` e `20261221000202` aplicadas juntas pelo apply_migration daqui (o dono confirmou no PC) e conferidas no banco: funções novas presentes, `cancelar_venda(uuid)` antiga removida, RLS e gatilho de histórico nas 3 tabelas novas, sem acesso para anon. OS #109 ficou paga sem crédito.
+- Achado nos dados importados: a OS #142 (total R$ 3.500,32) tem R$ 5.500,32 em recebimentos importados (dois pagamentos de R$ 2.000 no mesmo dia, 23/10/2026). A tela da OS agora mostra "crédito do cliente R$ 2.000,00". Falta o dono conferir no sistema antigo se foi pagamento em dobro; nada foi alterado.
+
 ### 21/12/2026 — Auditoria (frente B): recebimentos, caixa, estornos, relatórios e comissões
 
 **O que mudou** (itens do relatório de auditoria de 21/12/2026)
