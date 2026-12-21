@@ -26,6 +26,7 @@ function CamposProduto({ p, dono }: { p?: Produto; dono: boolean }) {
       <Campo rotulo="Códigos similares" name="codigos_similares" id={`cs-${s}`} defaultValue={p?.codigos_similares ?? ""} />
       <Campo rotulo="Serve nas motos" name="aplicacao_motos" id={`ap-${s}`} placeholder="CG 160, Fan 160..." defaultValue={p?.aplicacao_motos ?? ""} className="sm:col-span-2" />
       <Campo rotulo="Estoque" name="estoque_atual" id={`e-${s}`} inputMode="decimal" defaultValue={numeroCampo(p?.estoque_atual)} />
+      <input type="hidden" name="estoque_anterior" value={numeroCampo(p?.estoque_atual) || "0"} />
       <Campo rotulo="Estoque mínimo" name="estoque_minimo" id={`em-${s}`} inputMode="decimal" defaultValue={numeroCampo(p?.estoque_minimo)} />
       {p && (
         <label className="flex items-center gap-2 self-end pb-3 text-sm">
@@ -122,6 +123,8 @@ export default async function PaginaCatalogo({ searchParams }: PageProps<"/catal
         {dono && tipo === "pecas" && (
           <FormAcao acao={reajustarPrecos} botao="Reajustar" enviando="Reajustando..." botaoClasse="botao-secundario" className="flex items-end gap-2">
             <Campo rotulo="Reajustar todos os preços em (%)" name="percentual" inputMode="decimal" placeholder="ex.: 8" />
+            {/* Um id por abertura da página: clicar duas vezes não aplica o reajuste duas vezes. */}
+            <input type="hidden" name="operacao" value={crypto.randomUUID()} />
           </FormAcao>
         )}
       </div>

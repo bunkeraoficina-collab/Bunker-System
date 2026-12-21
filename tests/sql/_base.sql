@@ -16,6 +16,7 @@ create schema teste;
 grant usage on schema teste to authenticated, anon;
 create or replace function teste.como(p_email text) returns void language plpgsql as $$
 begin
+  execute 'reset role';
   perform set_config('request.jwt.claim.sub', (select id::text from auth.users where email = p_email), false);
   execute 'set role authenticated';
 end $$;

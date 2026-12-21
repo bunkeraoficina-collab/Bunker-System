@@ -1,7 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { erroDoBanco, inteiro, texto } from "@/lib/campos";
+import { erroDoBanco, inteiro, marcado, texto } from "@/lib/campos";
+import { dataHora } from "@/lib/formato";
+import { choquesDeAgenda, type Agendamento } from "@/lib/regras";
 import { usuarioAtual } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import type { Resultado, SituacaoAgendamento } from "@/lib/tipos";
@@ -38,6 +40,25 @@ export async function salvarAgendamento(_: Resultado, form: FormData): Promise<R
     mecanico_id: texto(form, "mecanico_id"),
     observacoes: texto(form, "observacoes"),
   };
+  if (Number.isNaN(dados.duracao_min) || dados.duracao_min <= 0) return { erro: "Confira a duração." };
+
+  // Choque de horário do mesmo mecânico: avisa e só grava se marcarem "agendar mesmo assim".
+  // A oficina decide: às vezes dá para atender duas motos juntas.
+  if (dados.mecanico_id && !marcado(form, "permitir_choque")) {
+    const ini = Date.parse(dados.inicio);
+    const { data: doDia } = await supabase
+      .from("agendamentos")
+      .select("id, inicio, duracao_min, nome, situacao")
+      .eq("mecanico_id", dados.mecanico_id)
+      .gte("inicio", new Date(ini - 24 * 3_600_000).toISOString())
+      .lt("inicio", new Date(ini + dados.duracao_min * 60_000).toISOString());
+    const choques = choquesDeAgenda({ id, inicio: dados.inicio, duracao_min: dados.duracao_min }, (doDia ?? []) as Agendamento[]);
+    if (choques.length) {
+      const lista = choques.map((c) => `${dataHora(c.inicio)} ${c.nome}`).join("; ");
+      return { erro: `Esse mecânico já tem horário nesse período (${lista}). Para marcar assim mesmo, ligue "Agendar mesmo com choque" e salve de novo.` };
+    }
+  }
+
   const { error } = id ? await supabase.from("agendamentos").update(dados).eq("id", id) : await supabase.from("agendamentos").insert(dados);
   if (error) return { erro: erroDoBanco(error) };
   revalidatePath("/agenda");

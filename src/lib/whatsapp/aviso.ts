@@ -105,13 +105,23 @@ export async function montarAvisoPronta(supabase: Supabase, osId: string, cfg?: 
   };
 }
 
-/** Guarda no histórico da OS que o aviso foi aberto no WhatsApp (o envio em si é feito por quem clicou). */
+/** Guarda no histórico da OS que o WhatsApp foi aberto com a mensagem. Abrir não é enviar. */
 export async function registrarAvisoLink(supabase: Supabase, aviso: Extract<AvisoPronta, { ok: true }>, usuarioId: string) {
+  return gravarAvisoLink(supabase, aviso, usuarioId, "aberto");
+}
+
+/** Quem abriu o WhatsApp confirma que apertou "enviar". Só então a OS conta como avisada. */
+export async function confirmarAvisoLink(supabase: Supabase, aviso: Extract<AvisoPronta, { ok: true }>, usuarioId: string) {
+  return gravarAvisoLink(supabase, aviso, usuarioId, "confirmado");
+}
+
+async function gravarAvisoLink(supabase: Supabase, aviso: Extract<AvisoPronta, { ok: true }>, usuarioId: string, situacao: "aberto" | "confirmado") {
+  // O ciclo (quando a OS ficou pronta) é preenchido pelo banco.
   const { error } = await supabase.from("avisos_whatsapp").insert({
     os_id: aviso.osId,
     cliente_id: aviso.clienteId,
     meio: "link",
-    situacao: "aberto",
+    situacao,
     telefone: aviso.telefone,
     mensagem: aviso.mensagem,
     enviado_por: usuarioId,
@@ -119,7 +129,11 @@ export async function registrarAvisoLink(supabase: Supabase, aviso: Extract<Avis
   return error ? { erro: "Não deu para registrar o aviso no histórico da OS." } : {};
 }
 
-/** Manda sozinho pela API oficial e guarda o resultado (deu certo ou não) no histórico da OS. */
+/**
+ * Manda sozinho pela API oficial. Antes de chamar a Meta, reserva o envio no banco
+ * (um por OS e por ciclo de "pronta"): duas chamadas ao mesmo tempo não mandam duas mensagens.
+ * Se não der para saber se a mensagem saiu, o registro fica "sem confirmação" e não reenvia sozinho.
+ */
 export async function enviarAvisoPelaApi(
   supabase: Supabase,
   aviso: Extract<AvisoPronta, { ok: true }>,
@@ -128,27 +142,39 @@ export async function enviarAvisoPelaApi(
 ): Promise<{ ok?: string; erro?: string }> {
   if (!cfg.apiConfigurada) return { erro: "A API do WhatsApp não está configurada (faltam as chaves na Cloudflare)." };
   if (!cfg.apiLigada) return { erro: "O envio automático está desligado em Configurações." };
-  // Cada mensagem pela API custa: não deixa mandar duas vezes seguidas para a mesma OS.
-  const { count } = await supabase
+
+  const { data: reserva, error: erroReserva } = await supabase
     .from("avisos_whatsapp")
-    .select("id", { count: "exact", head: true })
-    .eq("os_id", aviso.osId)
-    .eq("meio", "api")
-    .eq("situacao", "enviado")
-    .gte("criado_em", new Date(Date.now() - 10 * 60_000).toISOString());
-  if ((count ?? 0) > 0) return { erro: "O aviso desta OS já foi enviado há menos de 10 minutos." };
+    .insert({
+      os_id: aviso.osId,
+      cliente_id: aviso.clienteId,
+      meio: "api",
+      situacao: "reservado",
+      telefone: aviso.telefone,
+      // Pela API vai o modelo aprovado na Meta, não o texto editável: guarda o que foi preenchido.
+      mensagem: `Modelo "${cfg.modeloMeta}": ${Object.values(aviso.parametrosApi).join(" | ")}`.slice(0, 2000),
+      enviado_por: usuarioId,
+    })
+    .select("id")
+    .single();
+  if (erroReserva?.code === "23505") {
+    return { erro: "O aviso desta retirada já foi mandado pela API (ou está sem confirmação). Veja o histórico abaixo." };
+  }
+  if (erroReserva || !reserva) return { erro: "Não deu para reservar o envio no histórico da OS. Nada foi mandado." };
+
   const r = await enviarModeloPronta(aviso.digitos, aviso.parametrosApi, { nome: cfg.modeloMeta, idioma: cfg.idiomaMeta });
-  await supabase.from("avisos_whatsapp").insert({
-    os_id: aviso.osId,
-    cliente_id: aviso.clienteId,
-    meio: "api",
-    situacao: r.ok ? "enviado" : "erro",
-    telefone: aviso.telefone,
-    // Pela API vai o modelo aprovado na Meta, não o texto editável: guarda o que foi preenchido.
-    mensagem: `Modelo "${cfg.modeloMeta}": ${Object.values(aviso.parametrosApi).join(" | ")}`.slice(0, 2000),
-    erro: r.ok ? null : r.erro.slice(0, 500),
-    id_mensagem: r.ok ? r.idMensagem : null,
-    enviado_por: usuarioId,
+  const situacao = r.ok ? "enviado" : r.incerto ? "incerto" : "erro";
+  const { data: fechou, error: erroFechar } = await supabase.rpc("concluir_aviso_api", {
+    p_id: reserva.id,
+    p_situacao: situacao,
+    p_erro: r.ok ? null : r.erro.slice(0, 500),
+    p_id_mensagem: r.ok ? r.idMensagem : null,
   });
-  return r.ok ? { ok: `Aviso enviado no WhatsApp para ${aviso.telefoneFormatado}.` } : { erro: r.erro };
+  if (erroFechar || fechou !== true) {
+    // A reserva continua no histórico como "sem confirmação": ninguém reenvia sem conferir.
+    return r.ok
+      ? { erro: "A mensagem saiu, mas não deu para gravar o resultado. Ficou como \"sem confirmação\" no histórico." }
+      : { erro: r.erro };
+  }
+  return r.ok ? { ok: `A API do WhatsApp aceitou o aviso para ${aviso.telefoneFormatado}.` } : { erro: r.erro };
 }
