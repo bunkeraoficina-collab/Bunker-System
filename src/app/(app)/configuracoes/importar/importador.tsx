@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { FORMATO, ROTULOS, lerBackupOficinaSystem, type ResultadoConversao, type TipoImportado } from "@/lib/importar-oficinasystem";
 import { criarClienteNavegador } from "@/lib/supabase/client";
+import { copiaAntesDaImportacao } from "../copias/actions";
 
 type Modo = "adicionar" | "sobrescrever";
 type Contagem = { novos: number; iguais: number; renumeradas?: number };
@@ -94,9 +95,17 @@ export function Importador() {
     setEstado({});
     setOcupado("gravando");
     try {
+      // Cópia completa fora do banco antes de gravar. Se o armazenamento está ligado e a
+      // cópia falha, não importa.
+      const copia = await copiaAntesDaImportacao();
+      if (!copia.ok && !copia.semArmazenamento) {
+        setEstado({ erro: `Nada foi gravado: a cópia de segurança antes da importação falhou (${copia.erro}). Tente de novo.` });
+        return;
+      }
       const r = await chamar(true);
       const novos = TIPOS.filter((t) => t !== "itens_os").reduce((s, t) => s + (r?.[t]?.novos ?? 0), 0);
-      setEstado({ ok: `Importação feita: ${novos} registros novos. Confira os cadastros; se algo ficou errado, use Desfazer logo abaixo.` });
+      const nota = copia.ok ? ` Cópia de antes guardada: ${copia.arquivo}.` : " Sem cópia fora do banco (armazenamento da Cloudflare ainda não ligado).";
+      setEstado({ ok: `Importação feita: ${novos} registros novos. Confira os cadastros; se algo ficou errado, use Desfazer logo abaixo.${nota}` });
       setLido(null);
       setPrevia(null);
       setConfirmacao("");

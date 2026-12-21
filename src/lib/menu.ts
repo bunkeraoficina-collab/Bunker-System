@@ -219,6 +219,14 @@ export const MENU: GrupoMenu[] = [
         perfis: ["dono"],
         descricao: "Traz o backup do OficinaSystem (ZIP com CSVs): adicionar ou sobrescrever, com prévia e desfazer.",
       },
+      {
+        rotulo: "Cópias de segurança",
+        href: "/configuracoes/copias",
+        icone: "shield",
+        fase: 0,
+        perfis: ["dono"],
+        descricao: "Cópia automática diária fora do banco (Cloudflare R2), retenção, alerta de falha e quem baixou.",
+      },
     ],
   },
 ];

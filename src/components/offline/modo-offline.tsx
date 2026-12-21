@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import { CloudOff, RefreshCw, Trash2, X } from "lucide-react";
+import { CloudCheck, CloudOff, RefreshCw, Trash2, X } from "lucide-react";
 import {
   lerCache,
   listarFila,
@@ -10,10 +10,13 @@ import {
   salvarNaFila,
   tirarDaFila,
   type ClienteLocal,
+  type EstadoSinc,
   type MotoLocal,
   type OSPendente,
+  type UsuarioLocal,
 } from "@/lib/offline/banco-local";
-import { atualizarCache, enviarFila } from "@/lib/offline/sincronizar";
+import { quando, separarPorUsuario } from "@/lib/offline/fila";
+import { sincronizarAgora } from "@/lib/offline/navegador";
 
 function assinarConexao(avisar: () => void) {
   window.addEventListener("online", avisar);
@@ -36,21 +39,26 @@ export function ModoOffline() {
   const [enviando, setEnviando] = useState(false);
   const [aberto, setAberto] = useState(false);
   const [aviso, setAviso] = useState<string>();
+  const [estado, setEstado] = useState<EstadoSinc>({});
+  const [usuario, setUsuario] = useState<UsuarioLocal>();
 
-  const recarregarFila = useCallback(async () => setFila(await listarFila()), []);
+  const recarregarFila = useCallback(async () => {
+    setFila(await listarFila());
+    setEstado((await lerCache<EstadoSinc>("sinc")) ?? {});
+    setUsuario(await lerCache<UsuarioLocal>("usuario"));
+  }, []);
 
   const sincronizar = useCallback(async () => {
     if (!navigator.onLine) return;
     setEnviando(true);
     try {
-      const r = await enviarFila();
-      if (r.enviadas.length > 0) {
-        setAviso(`Enviadas: ${r.enviadas.map((e) => `${e.provisorio} virou OS #${e.numero}`).join(", ")}.`);
+      const { resultado } = await sincronizarAgora();
+      if (resultado && resultado.enviadas.length > 0) {
+        setAviso(`Enviadas: ${resultado.enviadas.map((e) => `${e.provisorio} virou OS #${e.numero}`).join(", ")}.`);
         router.refresh();
       }
-      await atualizarCache();
     } catch {
-      // Sem sessão ou internet instável: tenta de novo na próxima vez.
+      // Banco local indisponível (modo privado do navegador): tenta de novo na próxima vez.
     } finally {
       setEnviando(false);
       await recarregarFila();
@@ -72,8 +80,23 @@ export function ModoOffline() {
     };
   }, [sincronizar]);
 
-  const pendentes = fila.length;
-  if (online && pendentes === 0 && !aberto && !aviso) return null;
+  const { minhas, deOutros } = separarPorUsuario(fila, usuario?.id);
+  const pendentes = minhas.length;
+  const comErro = minhas.some((f) => f.erro) || Boolean(estado.erro);
+
+  // Tudo em dia: só um selo discreto com o horário da última sincronização.
+  if (online && pendentes === 0 && deOutros.length === 0 && !aberto && !aviso && !estado.erro) {
+    return (
+      <button
+        type="button"
+        onClick={() => setAberto(true)}
+        title="Modo offline: tudo enviado"
+        className="fixed bottom-2 right-2 z-40 flex items-center gap-1 rounded-full border border-borda bg-painel/90 px-2.5 py-1 text-xs text-apagado hover:text-papel print:hidden"
+      >
+        <CloudCheck size={13} aria-hidden /> {estado.ultima_ok ? `Sincronizado ${quando(estado.ultima_ok)}` : "Sincronizando..."}
+      </button>
+    );
+  }
 
   return (
     <>
@@ -85,9 +108,12 @@ export function ModoOffline() {
         )}
         {pendentes > 0 && (
           <span className="text-papel">
-            {pendentes} OS esperando envio{fila.some((f) => f.erro) && <span className="text-ferrugem"> (com erro)</span>}
+            {pendentes} OS esperando envio{minhas.some((f) => f.erro) && <span className="text-ferrugem"> (com erro)</span>}
           </span>
         )}
+        {deOutros.length > 0 && <span className="text-apagado">{deOutros.length} de outro usuário</span>}
+        {estado.erro && pendentes === 0 && <span className="text-ferrugem">Falha ao sincronizar</span>}
+        <span className="w-full text-xs text-apagado">Última sincronização: {quando(estado.ultima_ok)}</span>
         {aviso && <span className="text-verde">{aviso}</span>}
         <span className="ml-auto flex gap-2">
           {online && pendentes > 0 && (
@@ -95,7 +121,12 @@ export function ModoOffline() {
               <RefreshCw size={14} className={enviando ? "animate-spin" : ""} aria-hidden /> Enviar
             </button>
           )}
-          {(!online || pendentes > 0) && (
+          {online && pendentes === 0 && comErro && (
+            <button type="button" className="botao-secundario" onClick={sincronizar} disabled={enviando}>
+              <RefreshCw size={14} className={enviando ? "animate-spin" : ""} aria-hidden /> Tentar de novo
+            </button>
+          )}
+          {(!online || pendentes > 0 || deOutros.length > 0 || comErro) && (
             <button type="button" className="botao" onClick={() => setAberto(true)}>
               {online ? "Ver" : "Nova OS"}
             </button>
@@ -110,7 +141,10 @@ export function ModoOffline() {
 
       {aberto && (
         <PainelOffline
-          fila={fila}
+          minhas={minhas}
+          deOutros={deOutros}
+          estado={estado}
+          usuario={usuario}
           online={online}
           aoFechar={() => setAberto(false)}
           aoMudar={recarregarFila}
@@ -120,7 +154,17 @@ export function ModoOffline() {
   );
 }
 
-function PainelOffline({ fila, online, aoFechar, aoMudar }: { fila: OSPendente[]; online: boolean; aoFechar: () => void; aoMudar: () => Promise<void> }) {
+type PropsPainel = {
+  minhas: OSPendente[];
+  deOutros: OSPendente[];
+  estado: EstadoSinc;
+  usuario?: UsuarioLocal;
+  online: boolean;
+  aoFechar: () => void;
+  aoMudar: () => Promise<void>;
+};
+
+function PainelOffline({ minhas, deOutros, estado, usuario, online, aoFechar, aoMudar }: PropsPainel) {
   const [clientes, setClientes] = useState<ClienteLocal[]>([]);
   const [motos, setMotos] = useState<MotoLocal[]>([]);
   const [clienteId, setClienteId] = useState("");
@@ -159,6 +203,8 @@ function PainelOffline({ fila, online, aoFechar, aoMudar }: { fila: OSPendente[]
       id: crypto.randomUUID(),
       provisorio,
       criado_em: new Date().toISOString(),
+      usuario_id: usuario?.id,
+      usuario_nome: usuario?.nome,
       cliente: cliente ? { id: cliente.id, nome: cliente.nome } : { nome, telefone: t("cliente_telefone") || undefined },
       moto: moto ? { id: moto.id, placa: moto.placa, modelo: moto.modelo } : { placa: t("placa"), modelo: t("modelo"), marca: t("marca") || undefined },
       km_entrada: km,
@@ -181,30 +227,32 @@ function PainelOffline({ fila, online, aoFechar, aoMudar }: { fila: OSPendente[]
           <button type="button" onClick={aoFechar} aria-label="Fechar" className="rounded p-1 text-apagado hover:text-papel"><X size={20} /></button>
         </div>
 
-        {fila.length > 0 && (
-          <ul className="mb-5 divide-y divide-borda rounded-md border border-borda text-sm">
-            {fila.map((p) => (
-              <li key={p.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
-                <span className="rounded bg-aco px-1.5 font-mono text-xs text-amarelo">{p.provisorio}</span>
-                <span className="text-papel">{p.cliente.nome}</span>
-                <span className="font-mono text-apagado">{p.moto.placa}</span>
-                {p.erro && <span className="w-full text-xs text-ferrugem">{p.erro}</span>}
-                <button
-                  type="button"
-                  className="ml-auto rounded p-1 text-apagado hover:text-ferrugem"
-                  aria-label={`Descartar ${p.provisorio}`}
-                  onClick={async () => {
-                    if (confirm(`Descartar a ${p.provisorio}? Ela ainda não foi enviada.`)) {
-                      await tirarDaFila(p.id);
-                      await aoMudar();
-                    }
-                  }}
-                >
-                  <Trash2 size={16} />
-                </button>
-              </li>
-            ))}
-          </ul>
+        <div className="mb-4 rounded-md border border-borda px-3 py-2 text-sm">
+          <p className="text-papel">
+            Última sincronização: <strong>{quando(estado.ultima_ok)}</strong>
+            {estado.ultima_tentativa && estado.ultima_tentativa !== estado.ultima_ok && (
+              <span className="text-apagado"> · última tentativa {quando(estado.ultima_tentativa)}</span>
+            )}
+          </p>
+          {estado.erro && <p className="text-ferrugem" role="alert">{estado.erro}</p>}
+          {!online && <p className="text-amarelo">Sem internet agora. O que for guardado aqui sobe sozinho quando a conexão voltar.</p>}
+          {online && minhas.length === 0 && deOutros.length === 0 && !estado.erro && <p className="text-verde">Nada esperando envio.</p>}
+        </div>
+
+        {minhas.length > 0 && (
+          <>
+            <h3 className="rotulo">Esperando envio ({minhas.length})</h3>
+            <ListaFila itens={minhas} aoMudar={aoMudar} podeDescartar />
+          </>
+        )}
+        {deOutros.length > 0 && (
+          <>
+            <h3 className="rotulo">De outro usuário ({deOutros.length})</h3>
+            <p className="mb-2 text-xs text-apagado">
+              Abertas neste aparelho por outra pessoa. Sobem no nome dela quando ela entrar de novo aqui.
+            </p>
+            <ListaFila itens={deOutros} aoMudar={aoMudar} />
+          </>
         )}
 
         {!online && (
@@ -271,8 +319,43 @@ function PainelOffline({ fila, online, aoFechar, aoMudar }: { fila: OSPendente[]
             </p>
           </form>
         )}
-        {online && fila.length > 0 && <p className="text-sm text-apagado">Com internet: use o botão Enviar. Se uma OS der erro, corrija o cadastro e tente de novo, ou descarte.</p>}
+        {online && minhas.length > 0 && <p className="text-sm text-apagado">Com internet: use o botão Enviar. Se uma OS der erro, corrija o cadastro e tente de novo, ou descarte.</p>}
       </div>
     </div>
+  );
+}
+
+function ListaFila({ itens, aoMudar, podeDescartar }: { itens: OSPendente[]; aoMudar: () => Promise<void>; podeDescartar?: boolean }) {
+  return (
+    <ul className="mb-5 divide-y divide-borda rounded-md border border-borda text-sm">
+      {itens.map((p) => (
+        <li key={p.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
+          <span className="rounded bg-aco px-1.5 font-mono text-xs text-amarelo">{p.provisorio}</span>
+          <span className="text-papel">{p.cliente.nome}</span>
+          <span className="font-mono text-apagado">{p.moto.placa}</span>
+          <span className="text-xs text-apagado">
+            aberta {quando(p.criado_em)}
+            {p.usuario_nome && ` por ${p.usuario_nome}`}
+            {p.tentativas ? ` · ${p.tentativas} tentativa${p.tentativas > 1 ? "s" : ""}` : ""}
+          </span>
+          {p.erro && <span className="w-full text-xs text-ferrugem">{p.erro}</span>}
+          {podeDescartar && (
+            <button
+              type="button"
+              className="ml-auto rounded p-1 text-apagado hover:text-ferrugem"
+              aria-label={`Descartar ${p.provisorio}`}
+              onClick={async () => {
+                if (confirm(`Descartar a ${p.provisorio}? Ela ainda não foi enviada.`)) {
+                  await tirarDaFila(p.id);
+                  await aoMudar();
+                }
+              }}
+            >
+              <Trash2 size={16} />
+            </button>
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }

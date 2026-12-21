@@ -1,6 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "main": ".open-next/worker.js",
+  // worker-bunker.ts = o site do OpenNext + o horário agendado da cópia de segurança.
+  "main": "worker-bunker.ts",
   "name": "bunker-the-system",
   "compatibility_date": "2026-12-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
@@ -17,5 +18,10 @@
     { "name": "LIMITE_CONSULTA", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } },
     { "name": "LIMITE_PUBLICO", "namespace_id": "1003", "simple": { "limit": 30, "period": 60 } }
   ],
+  // Cópia de segurança diária às 03:00 de Brasília (06:00 UTC). Ver worker-bunker.ts.
+  "triggers": { "crons": ["0 6 * * *"] },
+  // Bucket R2 da cópia de segurança: descomentar depois que o dono criar o bucket
+  // "bunker-copias" na Cloudflare (com o binding no arquivo, o deploy falha se o bucket não existir).
+  // "r2_buckets": [{ "binding": "COPIAS", "bucket_name": "bunker-copias" }],
   "observability": { "enabled": true }
 }

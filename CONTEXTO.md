@@ -66,6 +66,32 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 - Migração `20261221000400_recebiveis_cartao.sql`. Testes: `tests/sql/t_d_recebiveis.sql` (débito, crédito 3x em centavos, antecipado, liquidar, estorno, permissões) e `tests/recebiveis.test.ts`.
 
 **Por quê**: relatório de auditoria, "Entregas funcionais recomendadas" (recebíveis por operadora, prazos e taxas).
+### 21/12/2026 — Frente E: cópia de segurança diária fora do banco (Cloudflare R2)
+
+**O que mudou**
+- **Cópia automática todo dia às 3h (Brasília)**: Cron Trigger do Worker (`wrangler.jsonc`, `"0 6 * * *"` UTC). O Worker agora entra por `worker-bunker.ts` (site do OpenNext + o horário agendado), que chama por dentro a rota `/api/copia-automatica` com a chave secreta do Supabase que o Worker já tem (de fora, sem a chave, a rota responde 404).
+- A cópia é a **mesma exportação completa** do botão Exportar dados (PR 20): um CSV por tabela, manifesto com versão do formato, total por tabela e somas; se alguma contagem não bater, a cópia é recusada e registrada como falha. Vai para o bucket R2 `bunker-copias` com a contagem nos metadados.
+- **Retenção**: 30 diárias, 12 mensais (a primeira diária de cada mês), 20 de antes de importar, 10 manuais. Arquivos fora dessas pastas nunca são apagados.
+- **Cópia antes de cada importação** (tela Importar dados): se o R2 está ligado e a cópia falha, a importação não grava. Sem R2 ligado, segue (o Desfazer guarda a cópia dentro do banco) e avisa.
+- **Alerta visível**: para o dono, faixa vermelha no topo de todas as telas se a última cópia falhou, se a diária nunca rodou ou se passou de 30 horas sem cópia.
+- **Tela Configurações > Cópias de segurança** (`/configuracoes/copias`, no menu): situação, botão "Fazer cópia agora", lista do que está guardado com botão Baixar, últimas tentativas (tabelas, linhas, tamanho, versão) e **quem baixou** (cada download, da cópia ou do Exportar dados, fica registrado; sem registro não baixa).
+- Banco (`20261221000500_copias_seguranca.sql`): `exportar_dados_interno()` (só service_role) com o corpo da exportação; `exportar_dados()` continua só para o dono e chama a mesma. Tabelas `copias_seguranca` e `copias_baixadas` com RLS (só o dono lê; gravação só pelas funções / pelo próprio dono) e gatilho de histórico; ficam fora do Sobrescrever/Desfazer.
+- Testes: `tests/copias.test.ts` (nomes no fuso de SP, retenção, alerta, cópia com R2 e banco de mentira) e `tests/sql/t_e_copias.sql` (permissões). Testado também com `wrangler dev --test-scheduled`: o horário agendado chama a rota e, sem bucket, registra a falha.
+
+**Falta (dono)**: criar o bucket R2 `bunker-copias` na Cloudflare. Depois disso, descomentar `r2_buckets` no `wrangler.jsonc` (com a linha ativa e sem o bucket, o deploy falha).
+
+**Por quê**: relatório de auditoria de 21/12/2026, funções sugeridas ("cópia automática diária fora do banco"); o dono escolheu a Cloudflare.
+
+### 21/12/2026 — Frente E: modo offline mostra o que falta subir
+
+**O que mudou**
+- Barra do modo offline mostra **quantas OS faltam subir, o horário da última sincronização e as falhas** (por OS e geral). Com tudo em dia, fica só um selo discreto "Sincronizado hoje 14:32" no canto; clicar abre o painel com a lista.
+- **OS aberta offline aparece uma vez só**: o id criado no aparelho vira o id da OS no servidor. Se o envio chegou e a resposta se perdeu, o reenvio acha a mesma OS em vez de criar outra (antes podia duplicar).
+- **Fila ligada a quem abriu a OS**: cada OS guarda o usuário que a abriu. Se outra pessoa entrar no mesmo aparelho, as OS do colega ficam em "De outro usuário" e só sobem quando ele entrar de novo (a OS sai no nome certo). OS antigas sem usuário registrado sobem com quem estiver logado.
+- Cada OS da fila mostra quando foi aberta, por quem, quantas tentativas e o motivo do erro.
+- Código: regras puras em `src/lib/offline/fila.ts` e `sincronizar.ts` (testáveis), parte do navegador em `navegador.ts`. Testes: `tests/offline.test.ts` (resposta perdida, queda no meio, troca de usuário, horário).
+
+**Por quê**: relatório de auditoria de 21/12/2026, funções sugeridas ("no modo offline, mostrar o que falta sincronizar e o horário da última sincronização").
 
 ### 21/12/2026 — Frente B: SQL aplicado e PR 22 mesclado
 
