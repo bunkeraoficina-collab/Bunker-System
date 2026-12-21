@@ -202,6 +202,7 @@ export type Lancamento = {
   parcela: number | null;
   parcelas: number | null;
   maquina_id?: string | null;
+  bandeira?: string | null;
   taxa_cartao?: number;
   juros?: number;
   desconto?: number;
@@ -223,6 +224,10 @@ export type MaquinaCartao = {
   taxa_parcelado: number;
   dias_debito: number;
   dias_credito: number;
+  /** Cielo, Stone, Rede... (agrupa a previsão de recebíveis). */
+  operadora?: string | null;
+  /** Parcelado cai tudo de uma vez (antecipação automática). */
+  parcelado_antecipado?: boolean;
   ativo: boolean;
 };
 

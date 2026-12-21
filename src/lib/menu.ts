@@ -148,6 +148,14 @@ export const MENU: GrupoMenu[] = [
         descricao: "Lançamentos com categoria e conta, vencimentos e lançamentos fixos.",
       },
       {
+        rotulo: "Recebíveis do cartão",
+        href: "/financeiro/recebiveis",
+        icone: "wallet",
+        fase: 0,
+        perfis: ["dono"],
+        descricao: "Quanto cada operadora e bandeira ainda vai repassar, em que dia e com qual taxa.",
+      },
+      {
         rotulo: "Recibo avulso",
         href: "/recibo",
         icone: "receipt",

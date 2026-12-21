@@ -51,6 +51,8 @@ export async function salvarMaquina(_: Resultado, form: FormData): Promise<Resul
   const id = texto(form, "id");
   const dados = {
     nome: texto(form, "nome"),
+    operadora: texto(form, "operadora")?.slice(0, 60) ?? null,
+    parcelado_antecipado: marcado(form, "parcelado_antecipado"),
     conta_id: texto(form, "conta_id"),
     taxa_debito: numero(form, "taxa_debito") ?? 0,
     taxa_credito: numero(form, "taxa_credito") ?? 0,

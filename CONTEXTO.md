@@ -26,6 +26,18 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 
 ## Registro de alterações
 
+### 21/12/2026 — Frente D (1/3): recebíveis da maquininha por operadora e bandeira
+
+**O que mudou**
+- Tabela nova `recebiveis_cartao` (RLS: só o dono lê; ninguém grava direto; gatilho de histórico): cada recebimento em cartão pago gera o que a operadora vai repassar, uma linha por parcela, com data prevista, bruto, taxa e líquido. Prazo e taxa vêm da máquina (`maquinas_cartao`, frente B): débito cai em `dias_debito`; crédito em `dias_credito` e cada parcela seguinte 30 dias depois. Sábado e domingo passam para segunda (feriados não). A taxa é a mesma já gravada no recebimento (`taxa_cartao`), dividida entre as parcelas em centavos exatos.
+- Máquina ganhou **operadora** (Stone, Cielo...) e **Parcelado cai de uma vez** (antecipação: uma linha só). Recebimento em cartão ganhou **bandeira** (opcional, `lancamentos.bandeira`, gravada por `definir_bandeira`).
+- Gatilho em `lancamentos`: mudar valor, taxa, máquina, forma, parcelas, data, conta ou bandeira refaz os recebíveis ainda não recebidos (os já recebidos não mudam). Estorno cancela as parcelas previstas; apagar o estorno volta para previsto.
+- Tela nova **Recebíveis do cartão** (`/financeiro/recebiveis`, só o dono, item no menu Dinheiro): a receber, próximos 7 dias, atrasados, taxas; totais por operadora/máquina, por bandeira e por dia; marcar como recebido (um ou todos os atrasados) e desfazer (`liquidar_recebiveis`, `reabrir_recebivel`). A conciliação bancária (próximo PR) vai marcar sozinha quando achar o repasse no extrato.
+- Recebimentos em cartão que já existiam ganharam recebíveis; o que devia ter caído antes de 21/12/2026 ficou como "Considerado recebido (anterior ao controle)".
+- Migração `20261221000400_recebiveis_cartao.sql`. Testes: `tests/sql/t_d_recebiveis.sql` (débito, crédito 3x em centavos, antecipado, liquidar, estorno, permissões) e `tests/recebiveis.test.ts`.
+
+**Por quê**: relatório de auditoria, "Entregas funcionais recomendadas" (recebíveis por operadora, prazos e taxas).
+
 ### 21/12/2026 — Frente B: SQL aplicado e PR 22 mesclado
 
 - `20261221000201` e `20261221000202` aplicadas juntas pelo apply_migration daqui (o dono confirmou no PC) e conferidas no banco: funções novas presentes, `cancelar_venda(uuid)` antiga removida, RLS e gatilho de histórico nas 3 tabelas novas, sem acesso para anon. OS #109 ficou paga sem crédito.

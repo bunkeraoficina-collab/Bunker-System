@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { FormAcao } from "@/components/form-acao";
 import { contaPadrao, FORMAS, LISTA_FORMAS } from "@/lib/dinheiro";
+import { BANDEIRAS } from "@/lib/recebiveis";
 import type { Conta, FormaPagamento, MaquinaCartao, Resultado } from "@/lib/tipos";
 
 /** Identificador único deste envio: muda quando o formulário é recriado depois de salvar.
@@ -59,6 +60,15 @@ export function FormRecebimento({
           <select id="maquina_id" name="maquina_id" className="campo" defaultValue="">
             <option value="">—</option>
             {maquinas.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}
+          </select>
+        </div>
+      )}
+      {(forma === "debito" || forma === "credito") && (
+        <div>
+          <label className="rotulo" htmlFor="bandeira">Bandeira</label>
+          <select id="bandeira" name="bandeira" className="campo" defaultValue="">
+            <option value="">—</option>
+            {BANDEIRAS.map((b) => <option key={b} value={b}>{b}</option>)}
           </select>
         </div>
       )}
