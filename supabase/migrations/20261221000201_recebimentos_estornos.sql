@@ -272,3 +272,15 @@ select c.id, c.nome, c.tipo, c.ativo,
   from public.contas c
   left join public.lancamentos l on l.conta_id = c.id
  group by c.id;
+
+-- ---------------------------------------------------------------------------
+-- Dados já importados: o importador gravava no recebimento o desconto que já estava no total da OS.
+-- Com a regra nova (desconto do lançamento abate a dívida) a OS apareceria com crédito do cliente.
+-- Zera esse desconto só quando ele é exatamente o que sobra (conferido em 21/12/2026: 1 lançamento,
+-- OS #109, desconto de R$ 394,67 igual ao desconto da OS).
+update public.lancamentos l
+   set desconto = 0,
+       observacoes = coalesce(l.observacoes, '') || '; desconto de R$ ' || to_char(l.desconto, 'FM999G990D00') || ' já no total da OS'
+ where l.desconto > 0 and l.os_id is not null and l.tipo = 'entrada'
+   and l.observacoes like 'Importado do OficinaSystem%'
+   and (select s.credito from public.saldo_os(l.os_id) s) >= l.desconto;

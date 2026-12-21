@@ -226,3 +226,21 @@ begin
 end $$;
 select teste.confere((select count(*) from public.lancamentos where os_id = :'os_conc') = 1, '02 simultâneo: uma entrada só');
 select dblink_disconnect('c1'), dblink_disconnect('c2');
+
+-- Desconto importado em dobro (desconto da OS repetido no recebimento) é corrigido pela migração.
+reset role;
+do $$
+declare v_os uuid := teste.nova_os(100); v_l uuid; s record;
+begin
+  update public.ordens_servico set desconto = 10 where id = v_os;
+  insert into public.lancamentos (tipo, descricao, valor, desconto, os_id, pago_em, origem, observacoes)
+  values ('entrada', 'OS importada', 90, 10, v_os, current_date, 'importacao', 'Importado do OficinaSystem (pagamento 1)') returning id into v_l;
+  select * into s from public.saldo_os(v_os);
+  perform teste.confere(s.credito = 10, 'antes da correção: desconto em dobro gera crédito falso de R$10');
+  update public.lancamentos l
+     set desconto = 0, observacoes = coalesce(l.observacoes, '') || '; desconto já no total da OS'
+   where l.desconto > 0 and l.os_id is not null and l.tipo = 'entrada' and l.observacoes like 'Importado do OficinaSystem%'
+     and (select x.credito from public.saldo_os(l.os_id) x) >= l.desconto;
+  select * into s from public.saldo_os(v_os);
+  perform teste.confere(s.saldo = 0 and s.credito = 0, 'depois da correção: OS paga, sem crédito');
+end $$;
