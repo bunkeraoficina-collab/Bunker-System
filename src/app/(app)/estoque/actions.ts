@@ -17,12 +17,23 @@ export async function ajustarEstoque(_: Resultado, form: FormData): Promise<Resu
   if (qtd === null || Number.isNaN(qtd)) return { erro: "Informe a quantidade." };
 
   const supabase = await criarClienteServidor();
-  let delta = qtd;
   if (modo === "contagem") {
-    const { data } = await supabase.from("produtos").select("estoque_atual").eq("id", produto).single();
-    delta = qtd - Number(data?.estoque_atual ?? 0);
-    if (delta === 0) return { ok: "O saldo já estava certo." };
-  } else if (modo === "saida" || modo === "devolucao_fornecedor") delta = -Math.abs(qtd);
+    // A diferença é calculada no banco, com a peça travada: se a leitura falhar, nada é gravado.
+    if (qtd < 0) return { erro: "A contagem não pode ser negativa." };
+    const { data, error } = await supabase.rpc("ajustar_estoque_para", {
+      p_produto: produto,
+      p_saldo: qtd,
+      p_observacao: texto(form, "observacao") ?? "Contagem",
+    });
+    if (error) return { erro: erroDoBanco(error) };
+    const diferenca = Number(data);
+    revalidatePath("/estoque");
+    revalidatePath("/catalogo");
+    if (!diferenca) return { ok: "O saldo já estava certo." };
+    return { ok: `Contagem salva (${diferenca > 0 ? "+" : ""}${String(diferenca).replace(".", ",")}).` };
+  }
+  let delta = qtd;
+  if (modo === "saida" || modo === "devolucao_fornecedor") delta = -Math.abs(qtd);
   else delta = Math.abs(qtd);
   if (delta === 0) return { erro: "Quantidade zero." };
 
@@ -32,7 +43,7 @@ export async function ajustarEstoque(_: Resultado, form: FormData): Promise<Resu
     origem: modo === "devolucao_cliente" || modo === "devolucao_fornecedor" ? "devolucao" : "ajuste",
     observacao:
       texto(form, "observacao") ??
-      (modo === "contagem" ? "Contagem" : modo === "devolucao_cliente" ? "Devolução do cliente" : modo === "devolucao_fornecedor" ? "Devolução ao fornecedor" : null),
+      (modo === "devolucao_cliente" ? "Devolução do cliente" : modo === "devolucao_fornecedor" ? "Devolução ao fornecedor" : null),
   });
   if (error) return { erro: erroDoBanco(error) };
   revalidatePath("/estoque");

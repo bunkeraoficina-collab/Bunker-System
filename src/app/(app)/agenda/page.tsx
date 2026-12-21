@@ -120,6 +120,9 @@ export default async function PaginaAgenda({ searchParams }: PageProps<"/agenda"
         <Campo rotulo="Moto" name="moto_texto" placeholder="CG 160 ABC1D23" />
         <Campo rotulo="Serviço" name="servico" placeholder="Revisão, troca de óleo..." className="lg:col-span-2" />
         <AreaTexto rotulo="Observações" name="observacoes" />
+        <label className="flex items-center gap-2 self-end pb-3 text-sm">
+          <input type="checkbox" name="permitir_choque" className="size-4 accent-amarelo" /> Agendar mesmo com choque de horário do mecânico
+        </label>
       </FormAcao>
     </div>
   );

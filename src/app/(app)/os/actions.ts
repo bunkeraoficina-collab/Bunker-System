@@ -7,7 +7,7 @@ import { ORDEM_SITUACOES } from "@/lib/formato";
 import { usuarioAtual } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import type { Resultado, SituacaoOS } from "@/lib/tipos";
-import { configWhatsApp, enviarAvisoPelaApi, montarAvisoPronta, registrarAvisoLink } from "@/lib/whatsapp/aviso";
+import { configWhatsApp, confirmarAvisoLink, enviarAvisoPelaApi, montarAvisoPronta, registrarAvisoLink } from "@/lib/whatsapp/aviso";
 
 function revalidarOS(id: string) {
   revalidatePath(`/os/${id}`);
@@ -92,8 +92,37 @@ export async function registrarAvisoWhatsApp(_: Resultado, form: FormData): Prom
   const aviso = await montarAvisoPronta(supabase, id);
   if (!aviso.ok) return { erro: aviso.erro };
   const r = await registrarAvisoLink(supabase, aviso, u.id);
-  revalidatePath(`/os/${id}`);
+  revalidarOS(id);
   return r;
+}
+
+/** "Já mandei": quem abriu o WhatsApp confirma que enviou. Só aí a OS conta como avisada. */
+export async function confirmarAvisoWhatsApp(_: Resultado, form: FormData): Promise<Resultado> {
+  const u = await usuarioAtual();
+  const id = texto(form, "id")!;
+  const supabase = await criarClienteServidor();
+  const aviso = await montarAvisoPronta(supabase, id);
+  if (!aviso.ok) return { erro: aviso.erro };
+  const r = await confirmarAvisoLink(supabase, aviso, u.id);
+  revalidatePath(`/os/${id}`);
+  revalidatePath("/quadro");
+  return r.erro ? r : { ok: "Aviso confirmado." };
+}
+
+/**
+ * Envio pela API ficou sem confirmação: o dono confere no WhatsApp Business e libera um novo envio
+ * (apaga só os registros "reservado"/"incerto" da OS; o histórico de alterações guarda tudo).
+ */
+export async function liberarAvisoApi(_: Resultado, form: FormData): Promise<Resultado> {
+  const u = await usuarioAtual();
+  if (u.perfil !== "dono") return { erro: "Só o dono libera um novo envio." };
+  const id = texto(form, "id")!;
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.from("avisos_whatsapp").delete().eq("os_id", id).eq("meio", "api").in("situacao", ["reservado", "incerto"]);
+  if (error) return { erro: erroDoBanco(error) };
+  revalidatePath(`/os/${id}`);
+  revalidatePath("/quadro");
+  return { ok: "Liberado. Pode mandar de novo." };
 }
 
 /** Envio 100% automático pela API oficial do WhatsApp (só com a API ligada e configurada). */
@@ -105,7 +134,7 @@ export async function enviarAvisoWhatsApp(_: Resultado, form: FormData): Promise
   const aviso = await montarAvisoPronta(supabase, id, cfg);
   if (!aviso.ok) return { erro: aviso.erro };
   const r = await enviarAvisoPelaApi(supabase, aviso, cfg, u.id);
-  revalidatePath(`/os/${id}`);
+  revalidarOS(id);
   return r;
 }
 
