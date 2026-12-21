@@ -45,6 +45,14 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 - A exportação lê tudo numa consulta; com muitos anos de histórico pode passar do tempo limite do Supabase (8 s para usuário logado). Se acontecer, separar o histórico.
 
 **Por quê**: relatório de auditoria enviado pelo dono (itens 22 a 27, P1, e o plano de recuperação).
+### 21/12/2026 — URGENTE: alterar OS e peças dava erro (trava do mecânico)
+
+**O que mudou**
+- `travar_campos_do_mecanico()` comparava o perfil (tipo enum) com texto vazio: `coalesce(perfil_atual(), '')`. O Postgres tenta converter `''` para o enum e dá erro ("invalid input value for enum perfil") em **toda** alteração de `produtos` e `ordens_servico`, para qualquer usuário: mudar a situação da OS, salvar a OS, movimento de estoque, venda no balcão, receber compra. Conferido no banco de produção (Postgres 17) com uma consulta só de leitura. Correção: comparar como texto (`perfil_atual()::text`); a regra do mecânico continua igual.
+- Migração `20261221000300_corrige_trava_mecanico.sql`.
+- Testes do banco: `bash tests/sql/rodar.sh` sobe um Postgres 16 descartável, imita o mínimo do Supabase (`auth.users`, `auth.uid()`, papéis), aplica todas as migrações e roda `tests/sql/t_*.sql`. `t_00_trava_mecanico.sql` falha sem a correção e passa com ela.
+
+**Por quê**: achado ao montar os testes da auditoria (frente C). Não estava no relatório; o problema bloqueia o uso do sistema.
 
 ### 21/12/2026 — Importação: SQL aplicado e PR 17 mesclado
 
