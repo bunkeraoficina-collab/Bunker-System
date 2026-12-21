@@ -22,9 +22,14 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 | 3 | Estoque, compras, kits de revisão, comissões, agenda, PDV | Pronta no código; banco aplicado no Supabase |
 | 4 | Histórico da moto, lembretes, garantia, link de acompanhamento, pesquisa, DRE e relatórios | Pronta no código; banco aplicado no Supabase |
 | 5 | Notas fiscais via emissor | Estrutura pronta (registro manual), banco aplicado; falta o contador definir regime e emissor |
-| Virada | Importar dados do OficinaSystem | Tela pronta no código (Configurações > Importar dados); falta o dono rodar o SQL `20261221000002` e importar o ZIP |
+| Virada | Importar dados do OficinaSystem | Publicada (Configurações > Importar dados) e SQL aplicado; falta o dono importar o ZIP |
 
 ## Registro de alterações
+
+### 21/12/2026 — Importação: SQL aplicado e PR 17 mesclado
+
+- O dono rodou `20261221000002_importar_dados.sql` no SQL Editor (pelo PC; no celular o editor estraga o texto colado). Conferido no banco: tabela `importacoes_dados` com RLS e 2 gatilhos, as 9 funções, histórico sem a coluna `backup`, peças internas sem acesso pela API e nenhum gatilho desligado.
+- PR 17 mesclado na `main`; o build da Cloudflare passou e publicou. Falta só o dono importar o ZIP pela tela.
 
 ### 21/12/2026 — Importar dados do OficinaSystem (Adicionar, Sobrescrever e Desfazer)
 
