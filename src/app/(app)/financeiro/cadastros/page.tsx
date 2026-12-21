@@ -50,6 +50,7 @@ function FormMaquina({ m, contas }: { m?: MaquinaCartao; contas: Conta[] }) {
     <FormAcao acao={salvarMaquina} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" limpar={!m} botao={m ? "Salvar" : "Criar máquina"}>
       {m && <input type="hidden" name="id" value={m.id} />}
       <Campo rotulo="Nome" name="nome" defaultValue={m?.nome} required id={`mn-${k}`} />
+      <Campo rotulo="Operadora" name="operadora" defaultValue={m?.operadora ?? ""} placeholder="Stone, Cielo, Rede..." id={`mo-${k}`} />
       <div>
         <label className="rotulo" htmlFor={`mc-${k}`}>Conta onde cai</label>
         <select id={`mc-${k}`} name="conta_id" className="campo" defaultValue={m?.conta_id ?? ""}>
@@ -62,6 +63,9 @@ function FormMaquina({ m, contas }: { m?: MaquinaCartao; contas: Conta[] }) {
       <Campo rotulo="Taxa crédito parcelado (%)" name="taxa_parcelado" inputMode="decimal" defaultValue={m ? numeroCampo(m.taxa_parcelado) : "0"} id={`mp-${k}`} />
       <Campo rotulo="Dias p/ cair no débito" name="dias_debito" inputMode="numeric" defaultValue={m ? String(m.dias_debito) : "1"} id={`mdd-${k}`} />
       <Campo rotulo="Dias p/ cair no crédito" name="dias_credito" inputMode="numeric" defaultValue={m ? String(m.dias_credito) : "30"} id={`mdc-${k}`} />
+      <label className="flex items-center gap-2 self-end pb-3 text-sm text-papel">
+        <input type="checkbox" name="parcelado_antecipado" defaultChecked={m?.parcelado_antecipado ?? false} className="size-4 accent-amarelo" /> Parcelado cai de uma vez
+      </label>
       {m && (
         <label className="flex items-center gap-2 self-end pb-3 text-sm text-papel">
           <input type="checkbox" name="ativo" defaultChecked={m.ativo} className="size-4 accent-amarelo" /> Ativa

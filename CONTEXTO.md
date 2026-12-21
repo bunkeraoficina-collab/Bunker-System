@@ -26,6 +26,47 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 
 ## Registro de alterações
 
+### 21/12/2026 — Frente D (3/3): inventário com segunda conferência e relatório de divergências
+
+**O que mudou**
+- Telas novas **Inventário** (`/estoque/inventario` e `/estoque/inventario/[id]`, dono e atendente; item no menu Peças e botão no Estoque).
+- Abrir (`abrir_inventario`): as peças que mais saem primeiro (saídas por OS e balcão nos últimos 90 dias; padrão: as 50 de maior giro), todas as peças ativas, só as abaixo do mínimo ou uma prateleira. Um inventário aberto por vez.
+- Contagem cega (`itens_para_contar`, `contar_item`): quem conta não vê o saldo do sistema (os itens só são lidos direto pelo dono). O banco guarda o saldo do sistema na hora de cada contagem; a diferença é contagem − esse saldo, então vendas feitas depois da contagem não se perdem no ajuste.
+- **Segunda conferência**: peça com diferença precisa ser contada de novo por outra pessoa (a mesma pessoa é recusada). Vale a segunda contagem. O dono pode apagar as contagens de uma peça para recontar (`recontar_item`).
+- **Relatório de divergências** (só dono): sistema, 1ª contagem e quem contou, 2ª e quem conferiu, diferença, valor em custo, ajuste e quem ajustou.
+- **Concluir** (`concluir_inventario`, só dono, motivo obrigatório; recusado se faltar segunda conferência): lança um movimento de ajuste por peça com diferença, ligado ao inventário (`movimentos_estoque.inventario_id`), com quem ajustou e o motivo. Peça não contada fica como está. **Cancelar** fecha sem mexer em saldo.
+- Tabelas novas `inventarios` e `inventario_itens` (RLS, gatilho de histórico; escrita só pelas funções).
+- Migração `20261221000402_inventario.sql`. Teste: `tests/sql/t_d_inventario.sql` (alto giro, contagem cega, mesma pessoa recusada, venda no meio, ajuste pela diferença, responsável, prateleira, cancelar, permissões).
+
+**Por quê**: relatório de auditoria, "Entregas funcionais recomendadas" (inventário com contagem física, segunda conferência, relatório de divergências, prioridade a alto giro e responsável pelo ajuste).
+
+### 21/12/2026 — Frente D (2/3): conciliação bancária e de Pix
+
+**O que mudou**
+- Tela nova **Conciliação bancária** (`/financeiro/conciliacao`, só o dono, item no menu Dinheiro e botão no Dashboard). O dono escolhe a conta e importa o extrato do banco em **OFX** ou **CSV** (lido no navegador por `src/lib/extrato.ts`: formatos brasileiros de valor e data, Windows-1252, cabeçalho depois de linhas soltas, colunas de crédito/débito, linhas de saldo ignoradas).
+- Tabelas novas `extratos` e `extrato_linhas` (RLS: só o dono lê; ninguém grava direto; gatilho de histórico). Linha repetida não entra duas vezes: chave única por conta (FITID do OFX, identificador do CSV ou data + valor + descrição + ordem).
+- Casamento automático no banco (`conciliar_automatico`, roda a cada importação): lançamento pago da mesma conta, mesmo valor e sentido, até 3 dias de diferença (cartão e dinheiro ficam de fora); repasse do cartão casa com um recebível de mesmo valor ou com a soma dos recebíveis de um dia (da máquina ou de todas), até 5 dias antes, e dá baixa neles.
+- O que sobra é resolvido à mão, com sugestões na tela (`src/lib/conciliacao.ts`): casar com um lançamento (`conciliar_linha`; se estava em aberto, fica pago na data do banco), casar com recebíveis (`conciliar_linha_recebiveis`, a soma tem de bater), criar o lançamento pago a partir da linha (`criar_lancamento_da_linha`, ex.: tarifa) ou deixar de fora com motivo (`ignorar_linha`). Tudo pode ser desfeito (`desfazer_conciliacao`). Lançamento apagado devolve a linha para pendente. Recebível baixado pelo extrato só volta pela conciliação.
+- **Fechamento do período** (`fechamento_conciliacao`), mostrado no topo da tela: linhas do banco sem par, lançamentos pagos que o banco não mostra (só no período coberto pelos extratos), repasses de cartão atrasados e saldo do sistema x saldo do banco (OFX). O Dashboard avisa quando há linha do extrato pendente.
+- Migração `20261221000401_conciliacao_bancaria.sql`. Testes: `tests/sql/t_d_conciliacao.sql` (Pix, boleto, repasse somado, reimportação, fechamento, manual, tarifa, ignorar, desfazer, permissões) e `tests/extrato.test.ts`, `tests/conciliacao.test.ts`.
+
+**Pendente**
+- Para o repasse do cartão casar com o extrato, o dono precisa dizer em cada máquina a "Conta onde cai" (hoje as 3 máquinas estão sem conta).
+
+**Por quê**: relatório de auditoria, "Entregas funcionais recomendadas" (conciliação bancária e de Pix, divergências antes do fechamento).
+
+### 21/12/2026 — Frente D (1/3): recebíveis da maquininha por operadora e bandeira
+
+**O que mudou**
+- Tabela nova `recebiveis_cartao` (RLS: só o dono lê; ninguém grava direto; gatilho de histórico): cada recebimento em cartão pago gera o que a operadora vai repassar, uma linha por parcela, com data prevista, bruto, taxa e líquido. Prazo e taxa vêm da máquina (`maquinas_cartao`, frente B): débito cai em `dias_debito`; crédito em `dias_credito` e cada parcela seguinte 30 dias depois. Sábado e domingo passam para segunda (feriados não). A taxa é a mesma já gravada no recebimento (`taxa_cartao`), dividida entre as parcelas em centavos exatos.
+- Máquina ganhou **operadora** (Stone, Cielo...) e **Parcelado cai de uma vez** (antecipação: uma linha só). Recebimento em cartão ganhou **bandeira** (opcional, `lancamentos.bandeira`, gravada por `definir_bandeira`).
+- Gatilho em `lancamentos`: mudar valor, taxa, máquina, forma, parcelas, data, conta ou bandeira refaz os recebíveis ainda não recebidos (os já recebidos não mudam). Estorno cancela as parcelas previstas; apagar o estorno volta para previsto.
+- Tela nova **Recebíveis do cartão** (`/financeiro/recebiveis`, só o dono, item no menu Dinheiro): a receber, próximos 7 dias, atrasados, taxas; totais por operadora/máquina, por bandeira e por dia; marcar como recebido (um ou todos os atrasados) e desfazer (`liquidar_recebiveis`, `reabrir_recebivel`). A conciliação bancária (próximo PR) vai marcar sozinha quando achar o repasse no extrato.
+- Recebimentos em cartão que já existiam ganharam recebíveis; o que devia ter caído antes de 21/12/2026 ficou como "Considerado recebido (anterior ao controle)".
+- Migração `20261221000400_recebiveis_cartao.sql`. Testes: `tests/sql/t_d_recebiveis.sql` (débito, crédito 3x em centavos, antecipado, liquidar, estorno, permissões) e `tests/recebiveis.test.ts`.
+
+**Por quê**: relatório de auditoria, "Entregas funcionais recomendadas" (recebíveis por operadora, prazos e taxas).
+
 ### 21/12/2026 — Frente E: cópia de segurança diária fora do banco (Cloudflare R2)
 
 **O que mudou**

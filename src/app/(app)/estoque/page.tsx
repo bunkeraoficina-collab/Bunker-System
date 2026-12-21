@@ -52,6 +52,7 @@ export default async function PaginaEstoque({ searchParams }: PageProps<"/estoqu
         {filtro === "baixo" && <input type="hidden" name="filtro" value="baixo" />}
         <button className="botao" type="submit">Buscar</button>
         <Link href="/compras/sugestoes" className="botao-secundario">Lista de compras sugerida</Link>
+        {balcao && <Link href="/estoque/inventario" className="botao-secundario">Inventário</Link>}
         <Link href="/estoque" className={filtro === "todos" ? "botao-secundario border-amarelo" : "botao-secundario"}>Todas</Link>
         <Link href="/estoque?filtro=baixo" className={filtro === "baixo" ? "botao-secundario border-amarelo" : "botao-secundario"}>Comprar (abaixo do mínimo)</Link>
       </form>

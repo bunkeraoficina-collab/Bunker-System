@@ -124,8 +124,13 @@ export async function receberOS(_: Resultado, form: FormData): Promise<Resultado
   });
   if (error) return { erro: erroDoBanco(error) };
   revalidarDinheiro(osId);
-  const r = data as { repetido: boolean; troco: number; saldo: number };
+  const r = data as { id: string; repetido: boolean; troco: number; saldo: number };
   if (r.repetido) return { ok: "Esse recebimento já estava lançado." };
+  const bandeira = texto(form, "bandeira");
+  if (bandeira && (forma === "debito" || forma === "credito")) {
+    // Bandeira só agrupa a previsão de recebíveis: se falhar, o recebimento continua lançado.
+    await supabase.rpc("definir_bandeira", { p_lancamento: r.id, p_bandeira: bandeira.slice(0, 30) });
+  }
   const partes = ["Recebimento lançado."];
   if (Number(r.troco) > 0) partes.push(`Troco: ${reais(Number(r.troco))}.`);
   partes.push(Number(r.saldo) > 0 ? `Falta ${reais(Number(r.saldo))}.` : "OS paga.");

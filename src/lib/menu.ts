@@ -105,6 +105,14 @@ export const MENU: GrupoMenu[] = [
         descricao: "Saldo de cada peça, alerta de mínimo, ajustes e histórico de entradas e saídas.",
       },
       {
+        rotulo: "Inventário",
+        href: "/estoque/inventario",
+        icone: "list",
+        fase: 0,
+        perfis: ["dono", "atendente"],
+        descricao: "Contagem física com segunda conferência, relatório de divergências e ajuste pelo dono.",
+      },
+      {
         rotulo: "Compras",
         href: "/compras",
         icone: "truck",
@@ -146,6 +154,22 @@ export const MENU: GrupoMenu[] = [
         fase: 0,
         perfis: ["dono"],
         descricao: "Lançamentos com categoria e conta, vencimentos e lançamentos fixos.",
+      },
+      {
+        rotulo: "Conciliação bancária",
+        href: "/financeiro/conciliacao",
+        icone: "receipt",
+        fase: 0,
+        perfis: ["dono"],
+        descricao: "Extrato do banco (OFX ou CSV) contra os lançamentos: Pix, boleto e repasse do cartão, com as divergências antes de fechar o mês.",
+      },
+      {
+        rotulo: "Recebíveis do cartão",
+        href: "/financeiro/recebiveis",
+        icone: "wallet",
+        fase: 0,
+        perfis: ["dono"],
+        descricao: "Quanto cada operadora e bandeira ainda vai repassar, em que dia e com qual taxa.",
       },
       {
         rotulo: "Recibo avulso",
