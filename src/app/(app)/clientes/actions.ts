@@ -60,14 +60,17 @@ export async function salvarCliente(_: Resultado, form: FormData): Promise<Resul
     }
   }
 
+  // Só mexe na preferência de avisos quando o formulário trouxe a caixinha.
+  const preferencias = texto(form, "tem_aviso_whatsapp") ? { aceita_avisos_whatsapp: marcado(form, "aceita_avisos_whatsapp") } : {};
+
   if (id) {
-    const { error } = await supabase.from("clientes").update(dados).eq("id", id);
+    const { error } = await supabase.from("clientes").update({ ...dados, ...preferencias }).eq("id", id);
     if (error) return { erro: erroDoBanco(error) };
     revalidatePath(`/clientes/${id}`);
     return { ok: "Salvo." };
   }
 
-  const { data, error } = await supabase.from("clientes").insert(dados).select("id").single();
+  const { data, error } = await supabase.from("clientes").insert({ ...dados, ...preferencias }).select("id").single();
   if (error) return { erro: erroDoBanco(error) };
   const pedido = texto(form, "voltar_para");
   // Só caminhos do próprio sistema (nada de https://... ou //site).

@@ -45,6 +45,18 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 
 **Por quê**: pedido do dono de importar os dados do sistema atual e ter uma opção de importação com sobrescrever, adicionar e desfazer.
 
+### 21/12/2026 — Aviso de moto pronta no WhatsApp
+
+**O que mudou**
+- OS pronta ou entregue mostra a seção "Aviso de moto pronta no WhatsApp": botão **Avisar no WhatsApp** abre o wa.me com a mensagem pronta (nome, moto, placa, nº da OS, total, horário de retirada, link do cliente) e grava no histórico da OS quem avisou e quando. Com a OS em Pronta e sem aviso, a seção fica em destaque. No quadro, OS pronta mostra "Avisar no WhatsApp" ou "Cliente avisado".
+- Telefone normalizado para +55 e validado (`normalizarTelefone` em `src/lib/whatsapp/index.ts`): exige DDD válido e o 9 no celular; fixo é aceito com aviso. Vale também para os outros botões de WhatsApp do sistema.
+- Configurações: modelo da mensagem editável (campos `{nome}` `{moto}` `{placa}` `{os}` `{total}` `{horario}` `{oficina}` `{link}`), horário de retirada, e o bloco do envio automático.
+- Envio 100% automático pela API oficial do WhatsApp (Meta), **desligado por padrão**: `src/lib/whatsapp/cloud.ts`, secrets `WHATSAPP_TOKEN` e `WHATSAPP_PHONE_ID` na Cloudflare, chaves `whatsapp_api_ativo` (botão "Enviar sozinho") e `whatsapp_api_auto_pronta` (manda ao marcar a OS como pronta). Usa o modelo aprovado `moto_pronta` (5 campos). Trava de 10 minutos por OS contra envio duplicado. Passo a passo e custo para o dono em `docs/whatsapp-automatico.md`.
+- LGPD: cliente ganha a caixinha "Aceita avisos da OS pelo WhatsApp" (padrão marcada); desmarcada, o sistema não monta o aviso.
+- Migração `20261221000001_avisos_whatsapp.sql`: tabela `avisos_whatsapp` (RLS: equipe vê e registra o próprio aviso, ninguém altera, só o dono apaga; gatilho de histórico), coluna `clientes.aceita_avisos_whatsapp` e as chaves novas em `configuracoes`. **Rodar no SQL Editor antes de mesclar** (arquivo em `banco/` na pasta do projeto).
+
+**Por quê**: pedido do dono de avisar o cliente no WhatsApp quando a moto fica pronta, "o máximo que der" sem custo. O WhatsApp não deixa site mandar mensagem sem a pessoa apertar enviar; o 100% automático só pela API oficial, que é paga por mensagem e precisa de cadastro na Meta.
+
 ### 21/12/2026 — Catálogo do OficinaSystem: SQL aplicado e PRs 12 e 13 mesclados
 
 - O dono rodou `catalogo-oficinasystem-tudo.sql` (migrações `20261218000005`, `...06` e `...07`) no SQL Editor; conferido no banco: colunas novas de clientes, OS, peças, serviços e lançamentos, tabela `maquinas_cartao` com RLS e gatilho de histórico, e a chave `bloquear_estoque_negativo`.

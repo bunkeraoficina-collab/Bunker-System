@@ -20,6 +20,14 @@ export function FormCliente({ cliente, voltarPara }: { cliente?: Cliente; voltar
       <CampoEndereco defaultValue={cliente?.endereco ?? ""} />
       <Campo rotulo="Como nos conheceu" name="como_conheceu" placeholder="Indicação, Instagram, passou na frente..." defaultValue={cliente?.como_conheceu ?? ""} />
       <Campo rotulo="Quem indicou" name="indicado_por" defaultValue={cliente?.indicado_por ?? ""} />
+      <input type="hidden" name="tem_aviso_whatsapp" value="1" />
+      <label className="flex items-start gap-2 text-sm sm:col-span-2">
+        <input type="checkbox" name="aceita_avisos_whatsapp" defaultChecked={cliente?.aceita_avisos_whatsapp !== false} className="mt-0.5 size-4 accent-amarelo" />
+        <span>
+          <span className="text-papel">Aceita avisos da OS pelo WhatsApp</span>
+          <span className="block text-apagado">Moto pronta e orçamento. Desmarque se o cliente pedir para não receber.</span>
+        </span>
+      </label>
       <AreaTexto rotulo="Observações" name="observacoes" defaultValue={cliente?.observacoes ?? ""} className="sm:col-span-2" />
     </FormAcao>
   );
