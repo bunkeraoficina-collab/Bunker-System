@@ -23,10 +23,10 @@ export default async function PaginaConfiguracoes() {
       </p>
       <div className="cartao mb-6 flex flex-wrap items-center justify-between gap-3 p-4">
         <div>
-          <p className="font-medium text-papel">Backup completo</p>
-          <p className="text-sm text-apagado">Baixa um arquivo ZIP com uma planilha (CSV) de clientes, motos, OS, peças, financeiro e o resto. Guarde em lugar seguro: tem dados dos clientes.</p>
+          <p className="font-medium text-papel">Exportação de dados</p>
+          <p className="text-sm text-apagado">Baixa um ZIP com uma planilha (CSV) por tabela (clientes, motos, OS, financeiro, caixas, agenda, notas e o resto) e um manifesto com o total de cada uma, tudo do mesmo instante. Serve para conferir e guardar fora do sistema; a tela Importar dados não lê este arquivo. Guarde em lugar seguro: tem dados dos clientes.</p>
         </div>
-        <Link href="/configuracoes/backup" prefetch={false} className="botao-secundario">Baixar backup</Link>
+        <Link href="/configuracoes/backup" prefetch={false} className="botao-secundario">Exportar dados (ZIP)</Link>
       </div>
       <div className="cartao mb-6 flex flex-wrap items-center justify-between gap-3 p-4">
         <div>

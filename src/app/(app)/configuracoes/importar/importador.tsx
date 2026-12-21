@@ -7,7 +7,17 @@ import { criarClienteNavegador } from "@/lib/supabase/client";
 
 type Modo = "adicionar" | "sobrescrever";
 type Contagem = { novos: number; iguais: number; renumeradas?: number };
-type Previa = Partial<Record<TipoImportado, Contagem>>;
+type Previa = Partial<Record<TipoImportado, Contagem>> & { somem?: Record<string, number> };
+
+/** Nome das tabelas do banco para a lista do que some no Sobrescrever. */
+const NOME_TABELA: Record<string, string> = {
+  clientes: "Clientes", motos: "Motos", fornecedores: "Fornecedores", produtos: "Peças", servicos: "Serviços",
+  maquinas_cartao: "Máquinas de cartão", ordens_servico: "Ordens de serviço", itens_os: "Itens das OS",
+  lancamentos: "Lançamentos", agendamentos: "Agenda", notas_fiscais: "Notas fiscais", lembretes: "Lembretes",
+  avisos_whatsapp: "Avisos de WhatsApp", avaliacoes: "Avaliações", compras: "Compras", itens_compra: "Itens das compras",
+  vendas: "Vendas", itens_venda: "Itens das vendas", movimentos_estoque: "Movimentos de estoque", kits: "Kits",
+  itens_kit: "Itens dos kits",
+};
 
 const TIPOS: TipoImportado[] = ["clientes", "motos", "fornecedores", "produtos", "servicos", "maquinas", "os", "itens_os", "lancamentos"];
 
@@ -62,6 +72,7 @@ export function Importador() {
       p_modo: modo,
       p_aplicar: aplicar,
       p_arquivo: arquivo,
+      p_rejeitadas: lido.erros.length,
     });
     if (error) throw new Error(error.message);
     return data as Previa;
@@ -102,7 +113,16 @@ export function Importador() {
     const t = TIPO_DO_ARQUIVO[e.arquivo];
     if (t) errosPorTipo.set(t, (errosPorTipo.get(t) ?? 0) + 1);
   });
-  const podeGravar = previa && (modo === "adicionar" || confirmacao.trim().toUpperCase() === "SOBRESCREVER");
+  // Sobrescrever apaga tudo: só com o arquivo inteiro aproveitado (zero linhas rejeitadas) e com clientes.
+  const bloqueioSobrescrever = !lido
+    ? ""
+    : lido.erros.length > 0
+      ? `Sobrescrever bloqueado: ${lido.erros.length} linha(s) do arquivo foram rejeitadas e sumiriam do sistema. Corrija o arquivo ou use Adicionar.`
+      : lido.dados.clientes.length === 0
+        ? "Sobrescrever bloqueado: o arquivo não traz nenhum cliente."
+        : "";
+  const somem = Object.entries(previa?.somem ?? {}).sort((a, b) => b[1] - a[1]);
+  const podeGravar = previa && (modo === "adicionar" || (!bloqueioSobrescrever && confirmacao.trim().toUpperCase() === "SOBRESCREVER"));
 
   return (
     <div className="space-y-5">
@@ -180,13 +200,28 @@ export function Importador() {
             </details>
           )}
 
+          {modo === "sobrescrever" && bloqueioSobrescrever && (
+            <p className="text-sm text-ferrugem" role="alert">{bloqueioSobrescrever}</p>
+          )}
+
           {!previa ? (
-            <button type="button" className="botao" onClick={conferir} disabled={!!ocupado}>
+            <button type="button" className="botao" onClick={conferir} disabled={!!ocupado || (modo === "sobrescrever" && !!bloqueioSobrescrever)}>
               {ocupado === "previa" ? "Conferindo..." : "3. Conferir prévia"}
             </button>
           ) : (
             <div className="space-y-3">
               {modo === "sobrescrever" && (
+                <div className="rounded border border-ferrugem/60 p-3 text-sm">
+                  <p className="font-medium text-ferrugem">O que some do sistema ao sobrescrever</p>
+                  {somem.length ? (
+                    <ul className="mt-1 grid gap-x-6 sm:grid-cols-2">
+                      {somem.map(([t, n]) => <li key={t} className="text-apagado">{NOME_TABELA[t] ?? t}: <span className="text-papel">{n}</span></li>)}
+                    </ul>
+                  ) : <p className="mt-1 text-apagado">Nada: o sistema está vazio.</p>}
+                  <p className="mt-2 text-xs text-apagado">Agenda, notas, compras, vendas, avisos e estoque não vêm do arquivo: o que estiver acima nessas linhas se perde (o Desfazer só volta enquanto ninguém mexer no sistema).</p>
+                </div>
+              )}
+              {modo === "sobrescrever" && !bloqueioSobrescrever && (
                 <div>
                   <label className="rotulo" htmlFor="confirma">Para sobrescrever tudo, digite SOBRESCREVER</label>
                   <input id="confirma" className="campo max-w-xs" value={confirmacao} onChange={(e) => setConfirmacao(e.target.value)} autoComplete="off" />
@@ -214,7 +249,7 @@ export function BotaoDesfazer({ id }: { id: string }) {
   const [erro, setErro] = useState("");
 
   async function desfazer() {
-    if (!window.confirm("Desfazer esta importação? O sistema volta para como estava antes dela, e o que foi feito depois também se perde.")) return;
+    if (!window.confirm("Desfazer esta importação? Se alguém mexeu no sistema depois dela, o Desfazer é recusado e nada se perde.")) return;
     setOcupado(true);
     setErro("");
     const { error } = await criarClienteNavegador().rpc("desfazer_importacao", { p_id: id });
