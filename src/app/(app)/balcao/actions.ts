@@ -33,9 +33,11 @@ export async function finalizarVenda(itens: ItemCarrinho[], pagamentos: Pagament
 export async function cancelarVenda(_: Resultado, form: FormData): Promise<Resultado> {
   const u = await usuarioAtual();
   if (u.perfil !== "dono") return { erro: "Só o dono cancela vendas." };
+  const motivo = texto(form, "motivo");
+  if (!motivo || motivo.length < 3) return { erro: "Informe o motivo do cancelamento." };
   const supabase = await criarClienteServidor();
-  const { error } = await supabase.rpc("cancelar_venda", { p_venda: texto(form, "id") });
+  const { error } = await supabase.rpc("cancelar_venda", { p_venda: texto(form, "id"), p_motivo: motivo });
   if (error) return { erro: erroDoBanco(error) };
   ["/balcao", "/estoque", "/caixa", "/financeiro", "/lancamentos"].forEach((p) => revalidatePath(p));
-  return {};
+  return { ok: "Venda cancelada." };
 }

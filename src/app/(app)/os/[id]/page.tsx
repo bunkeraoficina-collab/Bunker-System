@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Check, MessageCircle, Printer, ShieldCheck, Trash2, X } from "lucide-react";
+import { ArrowLeft, Check, MessageCircle, Printer, ShieldCheck, Trash2, Undo2, X } from "lucide-react";
 import { BotaoCopiar } from "@/components/botao-copiar";
 import { BotaoAcao } from "@/components/botao-acao";
 import { AreaTexto, Campo, FormAcao } from "@/components/form-acao";
@@ -49,7 +49,7 @@ export default async function PaginaOS({ params }: PageProps<"/os/[id]">) {
       supabase.from("servicos").select("id, descricao, preco").eq("ativo", true).order("descricao").limit(500),
       listarMecanicos(),
       balcao
-        ? supabase.from("lancamentos").select("*").eq("os_id", id).eq("tipo", "entrada").order("criado_em")
+        ? supabase.from("lancamentos").select("*").eq("os_id", id).order("criado_em")
         : Promise.resolve({ data: [] }),
       balcao ? supabase.from("contas").select("*").eq("ativo", true).order("nome") : Promise.resolve({ data: [] }),
       balcao ? supabase.from("maquinas_cartao").select("*").eq("ativo", true).order("nome") : Promise.resolve({ data: [] }),
@@ -106,9 +106,16 @@ export default async function PaginaOS({ params }: PageProps<"/os/[id]">) {
       dono={u.perfil === "dono"}
     />
   );
-  const recebimentos = (pagos ?? []) as Lancamento[];
-  const recebido = recebimentos.reduce((s, l) => s + Number(l.valor), 0);
-  const falta = Math.max(Number(os.total_liquido) - recebido, 0);
+  // Saldo calculado no banco (saldo_os): só recebimentos pagos e não estornados, em centavos exatos.
+  const movimentos = (pagos ?? []) as Lancamento[];
+  const recebimentos = movimentos.filter((l) => l.tipo === "entrada");
+  const estornoDe = new Map(movimentos.filter((l) => l.estorno_de).map((l) => [l.estorno_de!, l]));
+  const { data: saldoOS, error: erroSaldo } = balcao
+    ? await supabase.rpc("saldo_os", { p_os: id }).single<{ abatido: number; saldo: number; credito: number; saldo_centavos: number }>()
+    : { data: null, error: null };
+  const recebido = Number(saldoOS?.abatido ?? 0);
+  const falta = Number(saldoOS?.saldo_centavos ?? 0) / 100;
+  const credito = Number(saldoOS?.credito ?? 0);
   const lista = (itens ?? []) as ItemOS[];
   // Só o dono enxerga custo: avisa se algum item sai por menos do que a peça custou.
   const { data: custos } =
@@ -405,28 +412,50 @@ export default async function PaginaOS({ params }: PageProps<"/os/[id]">) {
         <section className="mt-8">
           <div className="mb-3 flex flex-wrap items-baseline gap-3">
             <h2 className="font-display text-xl font-bold uppercase tracking-wide text-papel">Recebimento</h2>
-            <span className="font-mono text-sm">
-              Recebido <span className="text-verde">{moeda(recebido)}</span> de {moeda(os.total_liquido)}
-              {falta > 0 ? <span className="text-ferrugem"> · falta {moeda(falta)}</span> : recebido > 0 && <span className="text-verde"> · pago</span>}
-            </span>
+            {erroSaldo ? (
+              <span className="text-sm text-ferrugem" role="alert">Não deu para calcular o saldo agora. Recarregue a página antes de receber ou liberar a moto.</span>
+            ) : (
+              <span className="font-mono text-sm">
+                Abatido <span className="text-verde">{moeda(recebido)}</span> de {moeda(os.total_liquido)}
+                {falta > 0 ? <span className="text-ferrugem"> · falta {moeda(falta)}</span> : recebido > 0 && <span className="text-verde"> · pago</span>}
+                {credito > 0 && <span className="text-amarelo"> · crédito do cliente {moeda(credito)}</span>}
+              </span>
+            )}
           </div>
           {recebimentos.length > 0 && (
             <ul className="cartao mb-3 divide-y divide-borda text-sm">
-              {recebimentos.map((l) => (
-                <li key={l.id} className="flex flex-wrap items-center gap-3 px-4 py-2">
-                  <span className="text-apagado">{dataHora(l.criado_em)}</span>
-                  <span className="text-papel">{l.forma ? FORMAS[l.forma] : ""}{l.parcelas && l.parcelas > 1 ? ` ${l.parcelas}x` : ""}</span>
-                  <span className="ml-auto font-mono text-verde">{moeda(l.valor)}</span>
-                  {u.perfil === "dono" && (
-                    <BotaoAcao acao={estornarRecebimento} campos={{ id: l.id, os_id: os.id }} titulo="Estornar recebimento" className="rounded p-1 text-apagado hover:text-ferrugem">
-                      <Trash2 size={16} aria-hidden />
-                    </BotaoAcao>
-                  )}
-                </li>
-              ))}
+              {recebimentos.map((l) => {
+                const estorno = estornoDe.get(l.id);
+                const pendente = !l.pago_em;
+                return (
+                  <li key={l.id} className="flex flex-wrap items-center gap-3 px-4 py-2">
+                    <span className="text-apagado">{dataHora(l.criado_em)}</span>
+                    <span className={estorno || pendente ? "text-apagado line-through" : "text-papel"}>
+                      {l.forma ? FORMAS[l.forma] : ""}{l.parcelas && l.parcelas > 1 ? ` ${l.parcelas}x` : ""}
+                    </span>
+                    {Number(l.juros) > 0 && <span className="text-xs text-apagado">juros {moeda(l.juros)}</span>}
+                    {Number(l.desconto) > 0 && <span className="text-xs text-apagado">desconto {moeda(l.desconto)}</span>}
+                    {estorno && <span className="text-xs text-ferrugem">estornado em {data(estorno.pago_em)}: {estorno.motivo_estorno}</span>}
+                    {pendente && !estorno && <span className="text-xs text-ferrugem">reaberto no financeiro (não conta como pago)</span>}
+                    <span className={`ml-auto font-mono ${estorno || pendente ? "text-apagado line-through" : "text-verde"}`}>{moeda(l.valor)}</span>
+                    {u.perfil === "dono" && !estorno && !pendente && (
+                      <details className="w-full sm:w-auto">
+                        <summary className="cursor-pointer list-none rounded p-1 text-apagado hover:text-ferrugem" title="Estornar recebimento" aria-label="Estornar recebimento">
+                          <Undo2 size={16} aria-hidden />
+                        </summary>
+                        <FormAcao acao={estornarRecebimento} botao="Estornar" enviando="Estornando..." botaoClasse="botao-secundario" className="mt-2 flex flex-wrap items-end gap-2">
+                          <input type="hidden" name="id" value={l.id} />
+                          <input type="hidden" name="os_id" value={os.id} />
+                          <Campo rotulo="Motivo do estorno" name="motivo" required minLength={3} />
+                        </FormAcao>
+                      </details>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           )}
-          {falta > 0 && (
+          {falta > 0 && !erroSaldo && (
             <div className="cartao p-4">
               <FormRecebimento acao={receberOS} osId={os.id} falta={falta} contas={(contas ?? []) as Conta[]} maquinas={(maquinas ?? []) as MaquinaCartao[]} />
               <p className="mt-2 text-xs text-apagado">Pode receber em partes (ex.: metade no Pix e metade no cartão). Dinheiro só entra com o caixa aberto.</p>

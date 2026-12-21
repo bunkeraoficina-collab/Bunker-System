@@ -26,6 +26,26 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 
 ## Registro de alterações
 
+### 21/12/2026 — Auditoria (frente B): recebimentos, caixa, estornos, relatórios e comissões
+
+**O que mudou** (itens do relatório de auditoria de 21/12/2026)
+- **01, 05, 10 — Saldo da OS numa função só** (`saldo_os` no banco): conta só recebimentos pagos e não estornados; reabrir uma entrada no financeiro devolve o valor ao saldo. Cada recebimento abate da dívida `valor − juros + desconto` (valor = dinheiro que entrou; juros = parte do valor que é juros; desconto = abatimento dado na hora). Tudo em centavos exatos: R$ 0,10 + R$ 0,70 quitam R$ 0,80. A OS mostra "crédito do cliente" se passar do total. A visão `os_recebido` usa a mesma regra.
+- **02 — Recebimento pelo banco** (`receber_os`): trava a OS, recalcula o saldo na mesma transação e usa uma chave única por envio (clique duplo ou reenvio não duplica). Valor acima do que falta: em dinheiro vira troco (grava só o necessário e mostra o troco); nas outras formas é recusado. Testado com duas sessões ao mesmo tempo: a segunda espera e é recusada.
+- **03 — Estorno sem apagar**: estornar recebimento (`estornar_recebimento`, só dono, motivo obrigatório) cria uma saída ligada ao original (`estorno_de`), na data de hoje. Cancelar venda do balcão (`cancelar_venda(p_venda, p_motivo)`) estorna os recebimentos e devolve as peças com movimentos novos; a venda fica "cancelada" com motivo, quem e quando. O fechamento do dia original não muda. Não dá para estornar ou cancelar duas vezes.
+- **06 — Taxa de cartão**: continua registrada uma vez só, na coluna `taxa_cartao` do recebimento. Saldo das contas soma o repasse (R$ 100 com taxa de R$ 3 = R$ 97 na conta da máquina); painel, gráfico mensal e DRE mostram a taxa como despesa "Taxas de cartão (máquina)". Conferido em 21/12: nenhum lançamento manual na categoria "Taxas de cartão" (sem risco de contar duas vezes). Data de liquidação do cartão ainda não é controlada.
+- **07 — Painel e DRE somados no banco** (`resumo_financeiro`, `dre_anual`, `resumo_mensal` com estornos e taxas): sem limite de linhas; erro de leitura mostra aviso em vez de zero. Estorno abate a receita no mês em que foi feito; juros têm linha própria na DRE. A lista de lançamentos avisa quando bate o limite de 1.000.
+- **08 — Fechar caixa já fechado**: se outra pessoa fechou antes, a tela diz quem, quando e quanto contou, e avisa que a contagem não foi salva.
+- **09 — Baixa em lote em dois passos**: "Ver quantas são" mostra quantidade e soma (inclusive contas fora da tela); a confirmação só passa se o conjunto ainda for o mesmo (`baixar_em_lote`). Cada lote fica registrado (`baixas_lote`) e pode ser desfeito inteiro (`desfazer_baixa_lote`).
+- **11 — Parcelas**: nunca cria parcela de R$ 0 (R$ 0,02 em 3 é recusado); R$ 100 em 3 continua 33,34 + 33,33 + 33,33.
+- **12, 13 — Comissões apuradas e congeladas** (`apurar_comissoes`, `lancar_comissao`, tabelas `comissoes` e `comissoes_itens`): ao lançar, guarda percentual, base e nome por serviço; mudar o percentual ou desativar o mecânico depois não muda o que foi lançado. Um serviço só entra numa comissão (repetir o mês ou lançar intervalo sobreposto só pega serviços novos). Apagar a conta a pagar da comissão libera os serviços.
+- Dados: o único recebimento importado com o desconto da OS repetido (OS #109, R$ 394,67) teve esse desconto zerado (o importador da frente A já grava 0 daqui em diante).
+- Migrações `20261221000201_recebimentos_estornos.sql` e `20261221000202_lote_relatorios_comissoes.sql`. Testes: `tests/sql/t_b_*.sql` (Postgres local, entrando como dono/atendente/mecânico, com concorrência via dblink) e `tests/unit/dinheiro.test.ts` (`npm test`).
+
+**Pendente**
+- Pequenos: a tela de relacionamento ainda soma entradas de OS sem descontar estornos; recebimento direto pela API (sem a função) ainda é aceito para o atendente.
+
+**Por quê**: relatório de auditoria do código enviado pelo dono; itens de dinheiro com risco de liberar moto sem pagamento, esconder pagamento em dobro e mudar relatórios já fechados.
+
 ### 21/12/2026 — Auditoria (frente C): estoque, reajuste, compras, aviso no WhatsApp, agenda e notas
 
 Itens do relatório de auditoria de 21/12/2026, conferidos no código da `main` antes de corrigir. Migração `20261221000301_estoque_avisos_agenda.sql`.

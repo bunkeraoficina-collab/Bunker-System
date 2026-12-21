@@ -205,6 +205,10 @@ export type Lancamento = {
   taxa_cartao?: number;
   juros?: number;
   desconto?: number;
+  /** Estorno: saída ligada ao recebimento original (não apaga o original). */
+  estorno_de?: string | null;
+  motivo_estorno?: string | null;
+  chave_recebimento?: string | null;
   observacoes: string | null;
   origem: string;
   criado_em: string;
@@ -271,4 +275,4 @@ export type Agendamento = {
   observacoes: string | null;
 };
 
-export type Venda = { id: string; numero: number; cliente_id: string | null; desconto: number; total: number; situacao: "concluida" | "cancelada"; criado_em: string };
+export type Venda = { id: string; numero: number; cliente_id: string | null; desconto: number; total: number; situacao: "concluida" | "cancelada"; criado_em: string; cancelada_em?: string | null; motivo_cancelamento?: string | null };

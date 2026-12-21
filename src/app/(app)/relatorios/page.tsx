@@ -8,7 +8,6 @@ import { criarClienteServidor } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Relatórios e DRE" };
 
-const mesSP = (ts: string) => new Date(ts).toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }).slice(5, 7);
 const so = (v: string | string[] | undefined) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : undefined);
 
 type Linha = { rotulo: string; valores: number[]; destaque?: boolean; negativo?: boolean; nivel?: number };
@@ -90,32 +89,30 @@ export default async function PaginaRelatorios({ searchParams }: PageProps<"/rel
 
   if (aba === "dre") {
     const ano = typeof sp.ano === "string" && /^\d{4}$/.test(sp.ano) ? sp.ano : hoje.slice(0, 4);
-    const [{ data: lancs }, { data: movs }, { data: cats }] = await Promise.all([
-      supabase.from("lancamentos").select("tipo, valor, pago_em, categoria_id").gte("pago_em", `${ano}-01-01`).lte("pago_em", `${ano}-12-31`).limit(50000),
-      supabase.from("movimentos_estoque").select("quantidade, custo_unitario, criado_em, origem").in("origem", ["os", "balcao"]).gte("criado_em", `${ano}-01-01T00:00:00-03:00`).lte("criado_em", `${ano}-12-31T23:59:59-03:00`).limit(50000),
-      supabase.from("categorias").select("id, nome"),
-    ]);
-    const nomeCat = Object.fromEntries((cats ?? []).map((c) => [c.id, c.nome]));
+    // Totais agrupados no banco (dre_anual): sem limite de linhas, com estornos e taxas de cartão.
+    const { data: dre, error: erroDre } = await supabase.rpc("dre_anual", { p_ano: Number(ano) });
     const vazio = () => Array<number>(12).fill(0);
     const receitas = new Map<string, number[]>();
     const despesas = new Map<string, number[]>();
     const retiradas = vazio();
-    (lancs ?? []).forEach((l) => {
-      const m = Number(l.pago_em.slice(5, 7)) - 1;
-      const cat = l.categoria_id ? nomeCat[l.categoria_id] : "Sem categoria";
-      if (l.tipo === "entrada") {
-        const v = receitas.get(cat) ?? vazio();
-        v[m] += Number(l.valor);
-        receitas.set(cat, v);
-      } else if (cat === "Retirada dos sócios") retiradas[m] += Number(l.valor);
-      else if (cat !== "Compra de peças") {
-        const v = despesas.get(cat) ?? vazio();
-        v[m] += Number(l.valor);
-        despesas.set(cat, v);
-      }
-    });
+    const juros = vazio();
     const cmv = vazio();
-    (movs ?? []).forEach((mv) => (cmv[Number(mesSP(mv.criado_em)) - 1] += -Number(mv.quantidade) * Number(mv.custo_unitario ?? 0)));
+    ((dre ?? []) as { grupo: string; rotulo: string; mes: number; valor: number }[]).forEach((l) => {
+      const m = l.mes - 1;
+      const v = Number(l.valor);
+      if (l.grupo === "receita") {
+        const linha = receitas.get(l.rotulo) ?? vazio();
+        linha[m] += v;
+        receitas.set(l.rotulo, linha);
+      } else if (l.grupo === "despesa") {
+        const linha = despesas.get(l.rotulo) ?? vazio();
+        linha[m] += v;
+        despesas.set(l.rotulo, linha);
+      } else if (l.grupo === "juros") juros[m] += v;
+      else if (l.grupo === "retirada") retiradas[m] += v;
+      else if (l.grupo === "cmv") cmv[m] += v;
+    });
+    if (juros.some((v) => v !== 0)) receitas.set("Juros recebidos", juros);
     const soma = (ls: number[][]) => vazio().map((_, i) => ls.reduce((s, l) => s + l[i], 0));
     const receitaTotal = soma([...receitas.values()]);
     const despesaTotal = soma([...despesas.values()]);
@@ -146,8 +143,11 @@ export default async function PaginaRelatorios({ searchParams }: PageProps<"/rel
           <button className="botao" type="submit">Ver</button>
         </form>
         <p className="mt-2 text-xs text-apagado">
-          Pelo regime de caixa (data do pagamento). Compra de peças não entra como despesa: entra o custo das peças que saíram em OS e no balcão. Valores em reais, arredondados.
+          Pelo regime de caixa (data do pagamento). Compra de peças não entra como despesa: entra o custo das peças que saíram em OS e no balcão. Estornos abatem a receita no mês em que foram feitos; a taxa da máquina de cartão entra como despesa. Valores em reais, arredondados.
         </p>
+        {erroDre && (
+          <p className="cartao mt-3 border-ferrugem/60 p-4 text-sm text-ferrugem" role="alert">Não deu para calcular a DRE agora. Recarregue a página; os números abaixo não estão completos.</p>
+        )}
         <div className="mt-3 overflow-x-auto rounded-lg border border-borda bg-painel">
           <table className="w-full min-w-[1100px] text-sm">
             <thead className="border-b border-borda text-xs uppercase text-apagado">
