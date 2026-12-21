@@ -43,6 +43,8 @@ Itens do relatório de auditoria de 21/12/2026, conferidos no código da `main` 
 
 **Testes** (reproduzíveis): `npm test` (regras puras: aviso por ciclo, choque de agenda, compra) e `npm run test:banco` (Postgres local com todas as migrações: última peça em duas sessões com dblink, contagem com venda simultânea, reajuste repetido e com falha no meio, avisos/reserva/ciclo, notas). O teste da última peça falha com o gatilho antigo.
 
+- SQL aplicado no Supabase de produção em 21/12/2026 (pelo conector, a pedido do dono) e conferido: funções, coluna `pronta_em`, índices, RLS e gatilhos de `reajustes_preco`. OS antigas e importadas ficam sem `pronta_em` (o ciclo delas é a abertura), para não mexer em `atualizado_em`.
+
 **Pendente**
 - Item 18: definir com o contador quais identificadores valem para NFS-e sem chave.
 
