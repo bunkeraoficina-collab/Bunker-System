@@ -105,6 +105,14 @@ export const MENU: GrupoMenu[] = [
         descricao: "Saldo de cada peça, alerta de mínimo, ajustes e histórico de entradas e saídas.",
       },
       {
+        rotulo: "Inventário",
+        href: "/estoque/inventario",
+        icone: "list",
+        fase: 0,
+        perfis: ["dono", "atendente"],
+        descricao: "Contagem física com segunda conferência, relatório de divergências e ajuste pelo dono.",
+      },
+      {
         rotulo: "Compras",
         href: "/compras",
         icone: "truck",

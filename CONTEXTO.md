@@ -26,6 +26,20 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 
 ## Registro de alterações
 
+### 21/12/2026 — Frente D (3/3): inventário com segunda conferência e relatório de divergências
+
+**O que mudou**
+- Telas novas **Inventário** (`/estoque/inventario` e `/estoque/inventario/[id]`, dono e atendente; item no menu Peças e botão no Estoque).
+- Abrir (`abrir_inventario`): as peças que mais saem primeiro (saídas por OS e balcão nos últimos 90 dias; padrão: as 50 de maior giro), todas as peças ativas, só as abaixo do mínimo ou uma prateleira. Um inventário aberto por vez.
+- Contagem cega (`itens_para_contar`, `contar_item`): quem conta não vê o saldo do sistema (os itens só são lidos direto pelo dono). O banco guarda o saldo do sistema na hora de cada contagem; a diferença é contagem − esse saldo, então vendas feitas depois da contagem não se perdem no ajuste.
+- **Segunda conferência**: peça com diferença precisa ser contada de novo por outra pessoa (a mesma pessoa é recusada). Vale a segunda contagem. O dono pode apagar as contagens de uma peça para recontar (`recontar_item`).
+- **Relatório de divergências** (só dono): sistema, 1ª contagem e quem contou, 2ª e quem conferiu, diferença, valor em custo, ajuste e quem ajustou.
+- **Concluir** (`concluir_inventario`, só dono, motivo obrigatório; recusado se faltar segunda conferência): lança um movimento de ajuste por peça com diferença, ligado ao inventário (`movimentos_estoque.inventario_id`), com quem ajustou e o motivo. Peça não contada fica como está. **Cancelar** fecha sem mexer em saldo.
+- Tabelas novas `inventarios` e `inventario_itens` (RLS, gatilho de histórico; escrita só pelas funções).
+- Migração `20261221000402_inventario.sql`. Teste: `tests/sql/t_d_inventario.sql` (alto giro, contagem cega, mesma pessoa recusada, venda no meio, ajuste pela diferença, responsável, prateleira, cancelar, permissões).
+
+**Por quê**: relatório de auditoria, "Entregas funcionais recomendadas" (inventário com contagem física, segunda conferência, relatório de divergências, prioridade a alto giro e responsável pelo ajuste).
+
 ### 21/12/2026 — Frente D (2/3): conciliação bancária e de Pix
 
 **O que mudou**
