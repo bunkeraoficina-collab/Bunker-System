@@ -139,18 +139,34 @@ export async function gerarFixos(_: Resultado, form: FormData): Promise<Resultad
   return { ok: data ? `${data} lançamento(s) criado(s) para ${mes.split("-").reverse().join("/")}.` : "Nada novo: os fixos desse mês já estavam lançados." };
 }
 
-/** Dá baixa de uma vez em todas as contas a pagar em aberto até uma data (e de um fornecedor, se escolhido). */
+/** Dá baixa de uma vez nas contas a pagar em aberto até uma data (e de um fornecedor, se escolhido).
+ *  Só confirma se o conjunto ainda é o da prévia (mesma quantidade e soma), conferido no banco. */
 export async function baixarEmLote(_: Resultado, form: FormData): Promise<Resultado> {
   await exigirDono();
   const ate = texto(form, "ate");
   if (!ate || !/^\d{4}-\d{2}-\d{2}$/.test(ate)) return { erro: "Informe até que data de vencimento." };
-  const fornecedor = texto(form, "fornecedor_id");
+  const quantidade = inteiro(form, "quantidade");
+  const total = numero(form, "total");
+  if (!quantidade || quantidade <= 0 || total === null || Number.isNaN(total)) return { erro: "Veja a prévia antes de confirmar." };
   const supabase = await criarClienteServidor();
-  let q = supabase.from("lancamentos").update({ pago_em: hojeISO() }).eq("tipo", "saida").is("pago_em", null).lte("vencimento", ate);
-  if (fornecedor) q = q.eq("fornecedor_id", fornecedor);
-  const { data, error } = await q.select("id, valor");
+  const { data, error } = await supabase.rpc("baixar_em_lote", {
+    p_ate: ate,
+    p_fornecedor: texto(form, "fornecedor_id"),
+    p_quantidade: quantidade,
+    p_total: total,
+  });
   if (error) return { erro: erroDoBanco(error) };
   revalidar();
-  const total = (data ?? []).reduce((s, l) => s + Number(l.valor), 0);
-  return { ok: `${data?.length ?? 0} contas pagas, total R$ ${total.toFixed(2).replace(".", ",")}.` };
+  const r = data as { quantidade: number; total: number };
+  return { ok: `${r.quantidade} contas pagas, total R$ ${Number(r.total).toFixed(2).replace(".", ",")}.` };
+}
+
+/** Reabre todas as contas pagas por um lote (as que ainda estão pagas por ele). */
+export async function desfazerBaixaLote(_: Resultado, form: FormData): Promise<Resultado> {
+  await exigirDono();
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase.rpc("desfazer_baixa_lote", { p_lote: texto(form, "id") });
+  if (error) return { erro: erroDoBanco(error) };
+  revalidar();
+  return { ok: `${data} conta(s) reabertas.` };
 }

@@ -11,7 +11,7 @@ import { termoBusca } from "@/components/busca";
 import { exigirDono } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import type { Lancamento } from "@/lib/tipos";
-import { apagarFixo, apagarLancamento, baixarEmLote, baixarLancamento, criarLancamento, gerarFixos, salvarFixo } from "./actions";
+import { apagarFixo, apagarLancamento, baixarEmLote, baixarLancamento, criarLancamento, desfazerBaixaLote, gerarFixos, salvarFixo } from "./actions";
 
 export const metadata: Metadata = { title: "Contas a pagar e receber" };
 
@@ -156,6 +156,17 @@ export default async function PaginaLancamentos({ searchParams }: PageProps<"/la
     aReceber: soma((l) => l.tipo === "entrada" && !l.pago_em),
     aPagar: soma((l) => l.tipo === "saida" && !l.pago_em),
   };
+  // Baixa em lote em dois passos: prévia (quantidade e soma) e confirmação com os mesmos números.
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const loteAte = so(sp.lote_ate)?.match(/^\d{4}-\d{2}-\d{2}$/) ? so(sp.lote_ate) : undefined;
+  const loteForn = so(sp.lote_forn) && UUID_RE.test(so(sp.lote_forn)!) ? so(sp.lote_forn) : undefined;
+  const [{ data: previa, error: erroPrevia }, { data: lotes }] = await Promise.all([
+    loteAte
+      ? supabase.rpc("previa_baixa_lote", { p_ate: loteAte, p_fornecedor: loteForn ?? null }).single<{ quantidade: number; total: number }>()
+      : Promise.resolve({ data: null, error: null }),
+    supabase.from("baixas_lote").select("id, ate, quantidade, total, pago_em, criado_em, desfeito_em").order("criado_em", { ascending: false }).limit(5),
+  ]);
+
   const exportar = new URLSearchParams({ de, ate, ...(tipo ? { tipo } : {}), ...(situacao ? { situacao } : {}) });
 
   return (
@@ -261,22 +272,71 @@ export default async function PaginaLancamentos({ searchParams }: PageProps<"/la
         </table>
       </div>
 
+      {lista.length >= 1000 && (
+        <p className="mt-2 text-sm text-ferrugem" role="alert">Mostrando só os primeiros 1.000 lançamentos, e os totais acima contam só esses. Diminua o período ou use os filtros; o painel financeiro tem os totais completos.</p>
+      )}
+
       <h2 className="mt-8 mb-3 font-display text-xl font-bold uppercase tracking-wide text-papel">Novo lançamento</h2>
       <div className="cartao p-4">
         <FormLancamento acao={criarLancamento} {...listas} hoje={hoje} />
-        <details className="cartao mt-3">
+        <details className="cartao mt-3" open={Boolean(loteAte) || undefined}>
           <summary className="cursor-pointer p-4 font-medium text-amarelo">Pagar várias contas de uma vez</summary>
-          <FormAcao acao={baixarEmLote} botao="Dar baixa" enviando="Baixando..." botaoClasse="botao-secundario" className="flex flex-wrap items-end gap-3 border-t border-borda p-4">
-            <Campo rotulo="Contas a pagar vencendo até" name="ate" type="date" defaultValue={hoje} />
+          <form method="get" className="flex flex-wrap items-end gap-3 border-t border-borda p-4">
             <div>
-              <label className="rotulo" htmlFor="lote-fornecedor">Só deste fornecedor</label>
-              <select id="lote-fornecedor" name="fornecedor_id" className="campo" defaultValue="">
+              <label className="rotulo" htmlFor="lote_ate">Contas a pagar vencendo até</label>
+              <input id="lote_ate" name="lote_ate" type="date" className="campo" defaultValue={loteAte ?? hoje} required />
+            </div>
+            <div>
+              <label className="rotulo" htmlFor="lote_forn">Só deste fornecedor</label>
+              <select id="lote_forn" name="lote_forn" className="campo" defaultValue={loteForn ?? ""}>
                 <option value="">Todos</option>
                 {listas.fornecedores.map((f) => <option key={f.id} value={f.id}>{f.nome}</option>)}
               </select>
             </div>
-            <p className="w-full text-xs text-apagado">Marca como pagas hoje todas as saídas em aberto que vencem até a data. Confira a lista antes: dá para reabrir uma por uma.</p>
-          </FormAcao>
+            <button type="submit" className="botao-secundario">Ver quantas são</button>
+          </form>
+          {loteAte && (
+            <div className="border-t border-borda p-4">
+              {erroPrevia ? (
+                <p className="text-sm text-ferrugem" role="alert">Não deu para contar as contas agora. Tente de novo.</p>
+              ) : !previa || Number(previa.quantidade) === 0 ? (
+                <p className="text-sm text-apagado">Nenhuma conta a pagar em aberto vencendo até {data(loteAte)}{loteForn ? " desse fornecedor" : ""}.</p>
+              ) : (
+                <FormAcao acao={baixarEmLote} botao={`Pagar ${previa.quantidade} conta(s)`} enviando="Baixando..." botaoClasse="botao" className="grid gap-3">
+                  <input type="hidden" name="ate" value={loteAte} />
+                  <input type="hidden" name="fornecedor_id" value={loteForn ?? ""} />
+                  <input type="hidden" name="quantidade" value={String(previa.quantidade)} />
+                  <input type="hidden" name="total" value={Number(previa.total).toFixed(2)} />
+                  <p className="text-sm text-papel">
+                    Vão ser marcadas como pagas hoje <strong>{previa.quantidade} conta(s)</strong>, somando <strong className="font-mono">{moeda(previa.total)}</strong>
+                    {" "}(todas as saídas em aberto que vencem até {data(loteAte)}{loteForn ? ", só desse fornecedor" : ", de todos os fornecedores"}). Inclui contas que não aparecem na lista acima.
+                  </p>
+                  <p className="text-xs text-apagado">Se a lista mudar antes de confirmar, o sistema recusa e pede para conferir de novo. Dá para desfazer o lote inteiro depois.</p>
+                </FormAcao>
+              )}
+            </div>
+          )}
+          {(lotes ?? []).length > 0 && (
+            <div className="border-t border-borda p-4">
+              <p className="rotulo">Últimas baixas em lote</p>
+              <ul className="mt-2 divide-y divide-borda text-sm">
+                {(lotes ?? []).map((b) => (
+                  <li key={b.id} className="flex flex-wrap items-center gap-3 py-2">
+                    <span className="text-apagado">{data(b.pago_em)}</span>
+                    <span className="text-papel">{b.quantidade} conta(s) até {data(b.ate)}</span>
+                    <span className="font-mono">{moeda(b.total)}</span>
+                    <span className="ml-auto">
+                      {b.desfeito_em ? (
+                        <span className="text-xs text-apagado">desfeito</span>
+                      ) : (
+                        <BotaoAcao acao={desfazerBaixaLote} campos={{ id: b.id }} className="text-xs text-apagado hover:text-ferrugem">desfazer lote</BotaoAcao>
+                      )}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </details>
       </div>
     </div>
