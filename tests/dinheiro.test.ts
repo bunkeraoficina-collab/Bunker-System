@@ -1,8 +1,8 @@
 // Testes dos cálculos de dinheiro (itens 10 e 11 da auditoria de 21/12/2026).
-// Rodar: node --test tests/unit/
+// Rodar: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { centavos, dividirEmParcelas, somarMeses } from "../../src/lib/dinheiro.ts";
+import { centavos, dividirEmParcelas, somarMeses } from "@/lib/dinheiro";
 
 test("R$ 100 em 3 parcelas fecha em 33,34 + 33,33 + 33,33", () => {
   assert.deepEqual(dividirEmParcelas(100, 3), [33.34, 33.33, 33.33]);
