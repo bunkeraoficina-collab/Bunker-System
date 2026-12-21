@@ -32,12 +32,13 @@ export default async function PaginaFinanceiro({ searchParams }: PageProps<"/fin
 
   const supabase = await criarClienteServidor();
   // Totais calculados no banco (resumo_financeiro): não dependem de quantas linhas chegam na tela.
-  const [{ data: resumo, error: erroResumo }, { data: semanaLinhas }, { data: mensal, error: erroMensal }, { data: saldos }, { count: entregues }] = await Promise.all([
+  const [{ data: resumo, error: erroResumo }, { data: semanaLinhas }, { data: mensal, error: erroMensal }, { data: saldos }, { count: entregues }, { count: pendentesBanco }] = await Promise.all([
     supabase.rpc("resumo_financeiro", { p_de: de, p_ate: ate }),
     supabase.from("lancamentos").select("*").is("pago_em", null).gte("vencimento", hoje).lte("vencimento", somarDias(hoje, 7)).order("vencimento").limit(200),
     supabase.from("resumo_mensal").select("*").gte("mes", inicio12),
     supabase.from("saldo_contas").select("*").eq("ativo", true).order("nome"),
     supabase.from("ordens_servico").select("id", { count: "exact", head: true }).gte("finalizada_em", `${de}T00:00:00-03:00`).lte("finalizada_em", `${ate}T23:59:59-03:00`),
+    supabase.from("extrato_linhas").select("id", { count: "exact", head: true }).eq("situacao", "pendente"),
   ]);
   const r = (resumo ?? {}) as Resumo;
   const n = (v: unknown) => Number(v ?? 0);
@@ -68,8 +69,15 @@ export default async function PaginaFinanceiro({ searchParams }: PageProps<"/fin
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="titulo-pagina">Dashboard financeiro</h1>
         <Link href="/financeiro/cadastros" className="botao-secundario ml-auto">Contas e categorias</Link>
+        <Link href="/financeiro/conciliacao" className="botao-secundario">Conciliação</Link>
+        <Link href="/financeiro/recebiveis" className="botao-secundario">Recebíveis do cartão</Link>
         <Link href="/financeiro/importar" className="botao-secundario"><Upload size={16} aria-hidden /> Importar planilha</Link>
       </div>
+      {(pendentesBanco ?? 0) > 0 && (
+        <Link href="/financeiro/conciliacao" className="mt-3 flex items-center gap-2 rounded border border-ferrugem/60 p-3 text-sm text-papel hover:border-ferrugem">
+          <AlertTriangle size={16} className="text-ferrugem" aria-hidden /> {pendentesBanco} linha(s) do extrato do banco sem par no sistema. Resolva antes de fechar o mês.
+        </Link>
+      )}
 
       <form method="get" className="mt-4 flex flex-wrap items-end gap-3">
         <div><label className="rotulo" htmlFor="de">De</label><input id="de" name="de" type="date" defaultValue={de} className="campo" /></div>

@@ -26,6 +26,21 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 
 ## Registro de alterações
 
+### 21/12/2026 — Frente D (2/3): conciliação bancária e de Pix
+
+**O que mudou**
+- Tela nova **Conciliação bancária** (`/financeiro/conciliacao`, só o dono, item no menu Dinheiro e botão no Dashboard). O dono escolhe a conta e importa o extrato do banco em **OFX** ou **CSV** (lido no navegador por `src/lib/extrato.ts`: formatos brasileiros de valor e data, Windows-1252, cabeçalho depois de linhas soltas, colunas de crédito/débito, linhas de saldo ignoradas).
+- Tabelas novas `extratos` e `extrato_linhas` (RLS: só o dono lê; ninguém grava direto; gatilho de histórico). Linha repetida não entra duas vezes: chave única por conta (FITID do OFX, identificador do CSV ou data + valor + descrição + ordem).
+- Casamento automático no banco (`conciliar_automatico`, roda a cada importação): lançamento pago da mesma conta, mesmo valor e sentido, até 3 dias de diferença (cartão e dinheiro ficam de fora); repasse do cartão casa com um recebível de mesmo valor ou com a soma dos recebíveis de um dia (da máquina ou de todas), até 5 dias antes, e dá baixa neles.
+- O que sobra é resolvido à mão, com sugestões na tela (`src/lib/conciliacao.ts`): casar com um lançamento (`conciliar_linha`; se estava em aberto, fica pago na data do banco), casar com recebíveis (`conciliar_linha_recebiveis`, a soma tem de bater), criar o lançamento pago a partir da linha (`criar_lancamento_da_linha`, ex.: tarifa) ou deixar de fora com motivo (`ignorar_linha`). Tudo pode ser desfeito (`desfazer_conciliacao`). Lançamento apagado devolve a linha para pendente. Recebível baixado pelo extrato só volta pela conciliação.
+- **Fechamento do período** (`fechamento_conciliacao`), mostrado no topo da tela: linhas do banco sem par, lançamentos pagos que o banco não mostra (só no período coberto pelos extratos), repasses de cartão atrasados e saldo do sistema x saldo do banco (OFX). O Dashboard avisa quando há linha do extrato pendente.
+- Migração `20261221000401_conciliacao_bancaria.sql`. Testes: `tests/sql/t_d_conciliacao.sql` (Pix, boleto, repasse somado, reimportação, fechamento, manual, tarifa, ignorar, desfazer, permissões) e `tests/extrato.test.ts`, `tests/conciliacao.test.ts`.
+
+**Pendente**
+- Para o repasse do cartão casar com o extrato, o dono precisa dizer em cada máquina a "Conta onde cai" (hoje as 3 máquinas estão sem conta).
+
+**Por quê**: relatório de auditoria, "Entregas funcionais recomendadas" (conciliação bancária e de Pix, divergências antes do fechamento).
+
 ### 21/12/2026 — Frente D (1/3): recebíveis da maquininha por operadora e bandeira
 
 **O que mudou**

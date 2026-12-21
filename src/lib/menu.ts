@@ -148,6 +148,14 @@ export const MENU: GrupoMenu[] = [
         descricao: "Lançamentos com categoria e conta, vencimentos e lançamentos fixos.",
       },
       {
+        rotulo: "Conciliação bancária",
+        href: "/financeiro/conciliacao",
+        icone: "receipt",
+        fase: 0,
+        perfis: ["dono"],
+        descricao: "Extrato do banco (OFX ou CSV) contra os lançamentos: Pix, boleto e repasse do cartão, com as divergências antes de fechar o mês.",
+      },
+      {
         rotulo: "Recebíveis do cartão",
         href: "/financeiro/recebiveis",
         icone: "wallet",
