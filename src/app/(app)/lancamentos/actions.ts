@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { erroDoBanco, inteiro, marcado, numero, texto } from "@/lib/campos";
-import { dividirEmParcelas, hojeISO, LISTA_FORMAS, somarMeses } from "@/lib/dinheiro";
+import { centavos, dividirEmParcelas, hojeISO, LISTA_FORMAS, somarMeses } from "@/lib/dinheiro";
 import { exigirDono } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import type { FormaPagamento, Resultado } from "@/lib/tipos";
@@ -37,6 +37,7 @@ export async function criarLancamento(_: Resultado, form: FormData): Promise<Res
   if (!l.descricao) return { erro: "Descreva o lançamento." };
   if (!l.valor || Number.isNaN(l.valor) || l.valor <= 0) return { erro: "Informe o valor." };
   const parcelas = Math.min(Math.max(inteiro(form, "parcelas") ?? 1, 1), 60);
+  if (parcelas > centavos(l.valor)) return { erro: `Não dá para dividir esse valor em ${parcelas} parcelas (cada uma precisa ter pelo menos R$ 0,01).` };
 
   const valores = dividirEmParcelas(l.valor, parcelas);
   const linhas = valores.map((valor, i) => ({

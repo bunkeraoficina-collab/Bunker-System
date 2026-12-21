@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { BotaoAcao } from "@/components/botao-acao";
+import { Campo, FormAcao } from "@/components/form-acao";
 import { dataHora, moeda } from "@/lib/formato";
 import { usuarioAtual } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
@@ -34,13 +34,23 @@ export default async function PaginaBalcao() {
       <ul className="cartao divide-y divide-borda text-sm">
         {(vendas ?? []).length === 0 && <li className="p-4 text-apagado">Nenhuma venda ainda.</li>}
         {((vendas ?? []) as (Venda & { clientes: { nome: string } | null })[]).map((v) => (
-          <li key={v.id} className={`flex flex-wrap items-center gap-3 px-4 py-2 ${v.situacao === "cancelada" ? "text-apagado line-through" : ""}`}>
+          <li key={v.id} className={`flex flex-wrap items-center gap-3 px-4 py-2 ${v.situacao === "cancelada" ? "text-apagado" : ""}`}>
             <span className="font-mono text-amarelo">#{v.numero}</span>
             <span className="text-apagado">{dataHora(v.criado_em)}</span>
-            <span>{v.clientes?.nome ?? "Consumidor"}</span>
-            <span className="ml-auto font-mono">{moeda(v.total)}</span>
+            <span className={v.situacao === "cancelada" ? "line-through" : ""}>{v.clientes?.nome ?? "Consumidor"}</span>
+            {v.situacao === "cancelada" && (
+              <span className="text-xs text-ferrugem">cancelada{v.cancelada_em ? ` em ${dataHora(v.cancelada_em)}` : ""}{v.motivo_cancelamento ? `: ${v.motivo_cancelamento}` : ""}</span>
+            )}
+            <span className={`ml-auto font-mono ${v.situacao === "cancelada" ? "line-through" : ""}`}>{moeda(v.total)}</span>
             {u.perfil === "dono" && v.situacao === "concluida" && (
-              <BotaoAcao acao={cancelarVenda} campos={{ id: v.id }} className="text-xs text-apagado hover:text-ferrugem">cancelar</BotaoAcao>
+              <details className="w-full sm:w-auto">
+                <summary className="cursor-pointer list-none text-xs text-apagado hover:text-ferrugem">cancelar</summary>
+                <FormAcao acao={cancelarVenda} botao="Cancelar venda" enviando="Cancelando..." botaoClasse="botao-secundario" className="mt-2 flex flex-wrap items-end gap-2">
+                  <input type="hidden" name="id" value={v.id} />
+                  <Campo rotulo="Motivo" name="motivo" required minLength={3} />
+                  <p className="w-full text-xs text-apagado">A venda continua registrada. O dinheiro sai hoje como estorno e as peças voltam ao estoque.</p>
+                </FormAcao>
+              </details>
             )}
           </li>
         ))}

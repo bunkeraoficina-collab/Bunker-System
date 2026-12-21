@@ -5,6 +5,13 @@ import { FormAcao } from "@/components/form-acao";
 import { contaPadrao, FORMAS, LISTA_FORMAS } from "@/lib/dinheiro";
 import type { Conta, FormaPagamento, MaquinaCartao, Resultado } from "@/lib/tipos";
 
+/** Identificador único deste envio: muda quando o formulário é recriado depois de salvar.
+ *  Clique duplo ou reenvio da rede mandam a mesma chave, e o banco não grava duas vezes. */
+function ChaveDoEnvio() {
+  const [chave] = useState(() => crypto.randomUUID());
+  return <input type="hidden" name="chave" value={chave} />;
+}
+
 /** Recebimento de OS: a conta muda sozinha conforme a forma, e crédito pede parcelas. */
 export function FormRecebimento({
   acao,
@@ -25,6 +32,7 @@ export function FormRecebimento({
   return (
     <FormAcao acao={acao} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5" botao="Receber" enviando="Lançando..." limpar>
       <input type="hidden" name="os_id" value={osId} />
+      <ChaveDoEnvio />
       <div>
         <label className="rotulo" htmlFor="forma">Forma</label>
         <select id="forma" name="forma" className="campo" value={forma} onChange={(e) => setForma(e.target.value as FormaPagamento)}>
@@ -55,11 +63,11 @@ export function FormRecebimento({
         </div>
       )}
       <div>
-        <label className="rotulo" htmlFor="juros">Juros cobrados (R$)</label>
+        <label className="rotulo" htmlFor="juros">Juros dentro do valor (R$)</label>
         <input id="juros" name="juros" className="campo" inputMode="decimal" placeholder="0,00" />
       </div>
       <div>
-        <label className="rotulo" htmlFor="desconto">Desconto dado (R$)</label>
+        <label className="rotulo" htmlFor="desconto">Desconto na hora (R$)</label>
         <input id="desconto" name="desconto" className="campo" inputMode="decimal" placeholder="0,00" />
       </div>
       {forma === "credito" && (

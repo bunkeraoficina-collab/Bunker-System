@@ -36,11 +36,18 @@ export function limitesDoMes(iso: string): { de: string; ate: string } {
   return { de: `${iso.slice(0, 7)}-01`, ate };
 }
 
-/** Divide um valor em N parcelas de centavos exatos (a diferença vai na primeira). */
+/** Valor em reais para centavos inteiros (evita resíduo de ponto flutuante: 0,1 + 0,7). */
+export const centavos = (reais: number) => Math.round(Number(reais) * 100);
+
+/** Divide um valor em N parcelas de centavos exatos (a diferença vai na primeira).
+ *  Nunca cria parcela zerada: N precisa ser no máximo o total em centavos. */
 export function dividirEmParcelas(total: number, n: number): number[] {
-  const centavos = Math.round(total * 100);
-  const base = Math.floor(centavos / n);
-  return Array.from({ length: n }, (_, i) => (base + (i === 0 ? centavos - base * n : 0)) / 100);
+  const c = centavos(total);
+  if (!Number.isInteger(n) || n < 1) throw new Error("Número de parcelas inválido.");
+  if (c <= 0) throw new Error("Valor precisa ser maior que zero.");
+  if (n > c) throw new Error(`R$ ${(c / 100).toFixed(2).replace(".", ",")} não dá para dividir em ${n} parcelas.`);
+  const base = Math.floor(c / n);
+  return Array.from({ length: n }, (_, i) => (base + (i === 0 ? c - base * n : 0)) / 100);
 }
 
 export const NOMES_MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
