@@ -34,7 +34,7 @@ export default async function PaginaImportarDados() {
       <h1 className="titulo-pagina mt-2">Importar dados</h1>
       <p className="mt-1 mb-6 text-apagado">
         Traz clientes, motos, OS, peças, serviços, fornecedores e o financeiro do backup do OficinaSystem (o ZIP com um CSV por tipo).
-        Nada é gravado antes de você conferir a prévia. Antes de gravar, o sistema guarda uma cópia de tudo como está, para o botão Desfazer.
+        Nada é gravado antes de você conferir a prévia. Antes de gravar, o sistema guarda uma cópia de tudo como está, para o botão Desfazer (a cópia fica no mesmo banco: não substitui a Exportação de dados).
       </p>
 
       <Importador />
@@ -65,8 +65,9 @@ export default async function PaginaImportarDados() {
             })}
           </ul>
           <p className="mt-3 text-xs text-apagado">
-            Desfazer volta o sistema inteiro (clientes, motos, OS, peças, serviços, fornecedores, financeiro, agenda, compras, vendas e estoque) para como estava antes da importação.
-            O que foi feito depois dela também volta. Só dá para desfazer a mais recente; para voltar mais, desfaça uma de cada vez.
+            Desfazer de uma importação Adicionar apaga só o que ela trouxe; é recusado se algum desses registros foi alterado depois ou se algo novo
+            (um recebimento, uma OS) usa esses dados. Desfazer de um Sobrescrever volta a cópia de antes e é recusado se houve qualquer alteração depois.
+            Assim nenhum trabalho feito depois da importação se perde. Só dá para desfazer a mais recente; para voltar mais, desfaça uma de cada vez.
           </p>
         </section>
       )}

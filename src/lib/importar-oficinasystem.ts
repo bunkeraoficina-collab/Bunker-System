@@ -570,11 +570,17 @@ export function converterBackup(arquivos: Map<string, string>): ResultadoConvers
     const f = forma(p.forma_pagamento);
     const cartao = f === "credito" || f === "debito";
     const chaveConta = `${entrada ? "r" : "p"}${p.id_conta}`;
-    const desconto = descontoUsado.has(chaveConta) ? 0 : dinheiro(conta.valor_desconto);
+    const descontoConta = descontoUsado.has(chaveConta) ? 0 : dinheiro(conta.valor_desconto);
     descontoUsado.add(chaveConta);
     const pago = dataISO(p.data_pagamento) ?? dataISO(p.data_recebimento);
+    const b = base(conta, entrada);
+    // Recebimento ligado a uma OS: o desconto do sistema antigo já está no total da OS. No
+    // lançamento, "desconto" é só o abatimento dado na hora de receber (abate a dívida da OS);
+    // repetir o desconto da OS aqui faria a OS aparecer com crédito do cliente.
+    const desconto = b.os_ext ? 0 : descontoConta;
+    const notaDesconto = b.os_ext && descontoConta > 0 ? `; desconto de R$ ${descontoConta.toFixed(2)} já no total da OS` : "";
     dados.lancamentos.push({
-      ...base(conta, entrada),
+      ...b,
       valor,
       forma: f,
       vencimento: dataISO(p.data_previsao) ?? pago ?? dataISO(conta.data_vencimento),
@@ -584,7 +590,7 @@ export function converterBackup(arquivos: Map<string, string>): ResultadoConvers
       taxa_cartao: cartao ? Math.round(valor * (num(p.taxa) ?? 0)) / 100 : 0,
       juros: dinheiro(p.valor_juros),
       desconto,
-      observacoes: `Importado do OficinaSystem (pagamento ${p.id_interno} da conta a ${entrada ? "receber" : "pagar"} ${p.id_conta})`,
+      observacoes: `Importado do OficinaSystem (pagamento ${p.id_interno} da conta a ${entrada ? "receber" : "pagar"} ${p.id_conta})${notaDesconto}`,
       criado_em: dataHora(p.data_cadastro),
     });
   });

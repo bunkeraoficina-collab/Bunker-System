@@ -50,6 +50,27 @@ Itens do relatório de auditoria de 21/12/2026, conferidos no código da `main` 
 
 **Por quê**: relatório de auditoria do código enviado pelo dono em 21/12/2026 (itens 04, 14 a 21).
 
+### 21/12/2026 — Auditoria, frente A: exportação, importação e Desfazer (itens 22 a 27)
+
+**O que mudou**
+- **Exportação de dados** (antes "Baixar backup", em Configurações): o banco lê tudo numa função só, `exportar_dados()` (stable: um retrato único do banco, sem paginação nem limite de linhas). Sai um CSV por tabela de `public` (todas, menos `usuarios`; tabela nova entra sozinha), com cabeçalho mesmo vazia, e `manifesto.json` com versão do formato (2), versão do banco, horário, total por tabela e somas de controle (total das OS, entradas, saídas, estoque). A rota confere cada CSV com a contagem do banco e IDs distintos; se não bater, responde erro em vez de entregar ZIP incompleto. Fora: usuários, `token_publico` e a cópia interna do Desfazer. Montagem em `src/lib/exportacao.ts`. Renomeada para "Exportação de dados": a tela Importar não lê este arquivo.
+- **Prévia** da importação não mexe mais na numeração (o `setval` só roda ao gravar; ele não volta atrás no rollback e fazia o próximo número de OS saltar).
+- **Sobrescrever** recusado (na tela e no banco) se houver linha rejeitada no arquivo ou se o arquivo não trouxer clientes. A prévia mostra, por tabela, quantos registros vão sumir (inclusive agenda, notas, compras, vendas e avisos, que o arquivo não traz).
+- **Desfazer** não apaga mais trabalho feito depois:
+  - Importação "Adicionar": a importação guarda os IDs que gravou (`importacoes_dados.inseridos`); Desfazer apaga só eles. Recusado se algum foi alterado depois ou se algo feito depois aponta para eles (ex.: recebimento numa OS importada).
+  - "Sobrescrever" (ou importação antiga sem a lista): volta a cópia inteira, recusado se houve qualquer alteração depois nas tabelas de dados (histórico, `atualizado_em`/`criado_em`).
+- `tabelas_de_dados()` agora é dinâmica: todas as tabelas de `public` menos `usuarios`, `configuracoes`, `historico_alteracoes`, `contas`, `caixas` e `importacoes_dados`, em ordem de chave estrangeira. Tabelas novas das frentes B e C entram sozinhas no Sobrescrever e no Desfazer.
+- Importador: recebimento ligado a uma OS não repete o desconto da OS no lançamento (o desconto do OficinaSystem já está no total da OS; com a regra nova de saldo da frente B, a OS apareceria com crédito). Fica anotado na observação. A comparação do Adicionar usa a referência até o primeiro ")", então lançamento importado antes não duplica.
+- Migração `20261221000100_exportacao_importacao_segura.sql`. Testes: `npm test` (Node, exportação com 100.001 clientes, cabeçalho, contagem) e `npm run test:banco` (Postgres local: `t_10_importacao_desfazer`, `t_11_exportacao`, 36 conferências, incluindo exportação com escrita no meio). O teste de retrato único falha se a função for volátil. Com o ZIP real: 133 clientes, 186 OS, 1.422 itens, 34 lançamentos; Adicionar de novo = 0 novos; Desfazer apagou exatamente o lote.
+
+**Banco**: `20261221000100_exportacao_importacao_segura.sql` aplicada no Supabase em 21/12/2026 e conferida (funções novas no lugar, a antiga `importar_dados` de 4 parâmetros saiu, peças internas sem acesso pela API, nenhum gatilho desligado). A exportação de produção leu 29 tabelas (1 MB) em menos de 1 s. A importação real feita antes desta mudança não tem a lista do lote; o Desfazer dela agora é recusado porque uma OS foi criada depois (antes, desfazer apagaria essa OS).
+
+**Pendente (não é código desta frente)**
+- Cópias automáticas fora do banco (diária e antes de cada migração), registro de quem baixou a exportação e ensaio mensal de restauração: precisa decidir onde guardar (Drive, R2) e o plano do Supabase.
+- Restaurar a partir da própria exportação do Bunker ainda não existe.
+- A exportação lê tudo numa consulta; com muitos anos de histórico pode passar do tempo limite do Supabase (8 s para usuário logado). Se acontecer, separar o histórico.
+
+**Por quê**: relatório de auditoria enviado pelo dono (itens 22 a 27, P1, e o plano de recuperação).
 ### 21/12/2026 — URGENTE: alterar OS e peças dava erro (trava do mecânico)
 
 **O que mudou**
