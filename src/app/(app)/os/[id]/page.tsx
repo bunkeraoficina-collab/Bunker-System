@@ -19,6 +19,7 @@ import type { Cliente, Conta, ItemOS, Lancamento, MaquinaCartao, Moto, OrdemServ
 import { AvisoWhatsApp } from "@/components/aviso-whatsapp";
 import { linkWhatsApp } from "@/lib/whatsapp";
 import { configWhatsApp, montarAvisoPronta } from "@/lib/whatsapp/aviso";
+import { cicloDaOS, clienteAvisado, estadoAviso } from "@/lib/regras";
 import { estornarRecebimento, receberOS } from "../../caixa/actions";
 import { aplicarKit } from "../../kits/actions";
 import { adicionarItem, alternarItem, mudarSituacao, removerItem, retornoGarantia, salvarChecklist, salvarOS } from "../actions";
@@ -76,7 +77,7 @@ export default async function PaginaOS({ params }: PageProps<"/os/[id]">) {
     podeAvisar ? montarAvisoPronta(supabase, os.id, cfgZap) : Promise.resolve(null),
     supabase
       .from("avisos_whatsapp")
-      .select("id, meio, situacao, telefone, erro, criado_em, usuarios(nome)")
+      .select("id, meio, situacao, telefone, erro, ciclo, criado_em, usuarios(nome)")
       .eq("os_id", os.id)
       .order("criado_em", { ascending: false })
       .limit(20),
@@ -85,7 +86,11 @@ export default async function PaginaOS({ params }: PageProps<"/os/[id]">) {
     ...a,
     quem: (Array.isArray(a.usuarios) ? a.usuarios[0] : a.usuarios)?.nome as string | undefined,
   }));
-  const jaAvisado = avisos.some((a) => a.situacao !== "erro");
+  // Só vale o aviso do ciclo atual (desde que a moto ficou pronta desta vez). Mesmo critério do quadro.
+  const ciclo = cicloDaOS(os);
+  const estadoZap = estadoAviso(avisos, ciclo);
+  const jaAvisado = clienteAvisado(estadoZap);
+  const doCicloAtual = (c: string | null) => Boolean(c) && Date.parse(c!) === Date.parse(ciclo);
   const apiZap = cfgZap.apiLigada && cfgZap.apiConfigurada;
   const botaoAviso = aviso && (
     <AvisoWhatsApp
@@ -97,6 +102,8 @@ export default async function PaginaOS({ params }: PageProps<"/os/[id]">) {
       mensagem={aviso.ok ? aviso.mensagem : undefined}
       api={apiZap}
       destaque={os.situacao === "pronta" && !jaAvisado}
+      estado={estadoZap}
+      dono={u.perfil === "dono"}
     />
   );
   const recebimentos = (pagos ?? []) as Lancamento[];
@@ -193,14 +200,19 @@ export default async function PaginaOS({ params }: PageProps<"/os/[id]">) {
           {avisos.length > 0 && (
             <ul className="mt-3 space-y-1 text-sm">
               {avisos.map((a) => (
-                <li key={a.id} className={a.situacao === "erro" ? "text-ferrugem" : "text-apagado"}>
+                <li key={a.id} className={a.situacao === "erro" || a.situacao === "incerto" ? "text-ferrugem" : "text-apagado"}>
                   {dataHora(a.criado_em)} ·{" "}
                   {a.situacao === "enviado"
-                    ? "enviado sozinho pela API"
-                    : a.situacao === "aberto"
-                      ? "aberto no WhatsApp"
-                      : `falhou: ${a.erro ?? "erro desconhecido"}`}
+                    ? "aceito pela API do WhatsApp (entrega não confirmada)"
+                    : a.situacao === "confirmado"
+                      ? "envio confirmado por quem abriu o WhatsApp"
+                      : a.situacao === "aberto"
+                        ? "WhatsApp aberto (sem confirmação de envio)"
+                        : a.situacao === "reservado" || a.situacao === "incerto"
+                          ? `API sem confirmação${a.erro ? `: ${a.erro}` : ""}`
+                          : `falhou: ${a.erro ?? "erro desconhecido"}`}
                   {a.quem && ` · ${a.quem}`}
+                  {!doCicloAtual(a.ciclo) && " · retirada anterior"}
                 </li>
               ))}
             </ul>

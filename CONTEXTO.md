@@ -26,6 +26,28 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 
 ## Registro de alterações
 
+### 21/12/2026 — Auditoria (frente C): estoque, reajuste, compras, aviso no WhatsApp, agenda e notas
+
+Itens do relatório de auditoria de 21/12/2026, conferidos no código da `main` antes de corrigir. Migração `20261221000301_estoque_avisos_agenda.sql`.
+
+**O que mudou**
+- **04 (última peça)**: com "bloquear estoque negativo" ligado, a condição de saldo vai no próprio `UPDATE` de `produtos` (que trava a linha). Duas vendas da última unidade ao mesmo tempo: só uma passa, estoque fica em zero.
+- **14 (contagem física)**: função `ajustar_estoque_para(peça, saldo)` lê o saldo com a peça travada e lança só a diferença. Se a leitura falhar, nada é gravado (antes, falha virava saldo zero e a contagem somava). Usada na contagem do Estoque e no campo Estoque do cadastro da peça, que agora só mexe no saldo se a pessoa mudou o número que estava na tela.
+- **15 (reajuste de preço)**: função `reajustar_precos(operação, %)`: um `UPDATE` só, tudo ou nada, sem limite de 5 mil peças. Cada abertura da tela gera um id de operação; repetir o clique não reajusta de novo. Tabela nova `reajustes_preco` (RLS, histórico) guarda os preços anteriores.
+- **16 (cancelar compra)**: se outra pessoa já recebeu ou cancelou, a tela avisa a situação real em vez de terminar calada.
+- **19 (aviso aberto x enviado)**: abrir o WhatsApp fica como "aberto"; aparece o botão **Já mandei a mensagem**, que registra "confirmado". Só confirmado (ou aceito pela API) conta como cliente avisado. A API aparece como "aceito pela API (entrega não confirmada)".
+- **20 (envio automático repetido)**: o envio pela API é reservado no banco antes de chamar a Meta (índice único por OS e ciclo). Duas chamadas juntas mandam uma mensagem só. Se a Meta não responder a tempo, fica "sem confirmação" e não reenvia sozinho; o dono confere e usa **Liberar novo envio**. O resultado é gravado por `concluir_aviso_api` (só quem reservou). Saiu a trava de 10 minutos.
+- **21 (aviso antigo)**: `ordens_servico.pronta_em` marca quando a OS ficou pronta (gatilho). Cada aviso guarda o ciclo (`avisos_whatsapp.ciclo`, preenchido pelo banco). Quadro e OS usam o mesmo critério (`src/lib/regras.ts`); voltar para execução e ficar pronta de novo pede aviso novo.
+- **17 (agenda)**: marcar horário que choca com outro do mesmo mecânico mostra o choque e pede para ligar "Agendar mesmo com choque". É aviso, não bloqueio (decisão da oficina). Terminar às 10h e começar às 10h não é choque.
+- **18 (nota repetida)**: índices únicos em `notas_fiscais` pela chave de acesso e por tipo + série + número (canceladas não contam). Registrar de novo mostra a nota que já existe.
+
+**Testes** (reproduzíveis): `npm test` (regras puras: aviso por ciclo, choque de agenda, compra) e `npm run test:banco` (Postgres local com todas as migrações: última peça em duas sessões com dblink, contagem com venda simultânea, reajuste repetido e com falha no meio, avisos/reserva/ciclo, notas). O teste da última peça falha com o gatilho antigo.
+
+**Pendente**
+- Item 18: definir com o contador quais identificadores valem para NFS-e sem chave.
+
+**Por quê**: relatório de auditoria do código enviado pelo dono em 21/12/2026 (itens 04, 14 a 21).
+
 ### 21/12/2026 — URGENTE: alterar OS e peças dava erro (trava do mecânico)
 
 **O que mudou**
@@ -65,7 +87,7 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 - OS pronta ou entregue mostra a seção "Aviso de moto pronta no WhatsApp": botão **Avisar no WhatsApp** abre o wa.me com a mensagem pronta (nome, moto, placa, nº da OS, total, horário de retirada, link do cliente) e grava no histórico da OS quem avisou e quando. Com a OS em Pronta e sem aviso, a seção fica em destaque. No quadro, OS pronta mostra "Avisar no WhatsApp" ou "Cliente avisado".
 - Telefone normalizado para +55 e validado (`normalizarTelefone` em `src/lib/whatsapp/index.ts`): exige DDD válido e o 9 no celular; fixo é aceito com aviso. Vale também para os outros botões de WhatsApp do sistema.
 - Configurações: modelo da mensagem editável (campos `{nome}` `{moto}` `{placa}` `{os}` `{total}` `{horario}` `{oficina}` `{link}`), horário de retirada, e o bloco do envio automático.
-- Envio 100% automático pela API oficial do WhatsApp (Meta), **desligado por padrão**: `src/lib/whatsapp/cloud.ts`, secrets `WHATSAPP_TOKEN` e `WHATSAPP_PHONE_ID` na Cloudflare, chaves `whatsapp_api_ativo` (botão "Enviar sozinho") e `whatsapp_api_auto_pronta` (manda ao marcar a OS como pronta). Usa o modelo aprovado `moto_pronta` (5 campos). Trava de 10 minutos por OS contra envio duplicado. Passo a passo e custo para o dono em `docs/whatsapp-automatico.md`.
+- Envio 100% automático pela API oficial do WhatsApp (Meta), **desligado por padrão**: `src/lib/whatsapp/cloud.ts`, secrets `WHATSAPP_TOKEN` e `WHATSAPP_PHONE_ID` na Cloudflare, chaves `whatsapp_api_ativo` (botão "Enviar sozinho") e `whatsapp_api_auto_pronta` (manda ao marcar a OS como pronta). Usa o modelo aprovado `moto_pronta` (5 campos). Trava de 10 minutos por OS contra envio duplicado (trocada em 21/12 pela reserva por OS e ciclo). Passo a passo e custo para o dono em `docs/whatsapp-automatico.md`.
 - LGPD: cliente ganha a caixinha "Aceita avisos da OS pelo WhatsApp" (padrão marcada); desmarcada, o sistema não monta o aviso.
 - Migração `20261221000001_avisos_whatsapp.sql`: tabela `avisos_whatsapp` (RLS: equipe vê e registra o próprio aviso, ninguém altera, só o dono apaga; gatilho de histórico), coluna `clientes.aceita_avisos_whatsapp` e as chaves novas em `configuracoes`. **Rodar no SQL Editor antes de mesclar** (arquivo em `banco/` na pasta do projeto).
 

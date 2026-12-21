@@ -114,6 +114,8 @@ export type OrdemServico = {
   observacao_interna?: string | null;
   previsao: string | null;
   aberta_em: string;
+  /** Quando a OS ficou pronta pela última vez (início do ciclo do aviso no WhatsApp). */
+  pronta_em?: string | null;
   finalizada_em: string | null;
   desconto: number;
   total_bruto: number;

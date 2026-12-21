@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { erroDoBanco, inteiro, marcado, numero, texto } from "@/lib/campos";
 import { LISTA_FORMAS } from "@/lib/dinheiro";
+import { mensagemCompraNaoCancelada } from "@/lib/regras";
 import { usuarioAtual } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import type { FormaPagamento, Resultado } from "@/lib/tipos";
@@ -95,8 +96,18 @@ export async function cancelarCompra(_: Resultado, form: FormData): Promise<Resu
   await exigirBalcao();
   const id = texto(form, "id")!;
   const supabase = await criarClienteServidor();
-  const { error } = await supabase.from("compras").update({ situacao: "cancelada" }).eq("id", id).eq("situacao", "aberta");
+  const { data, error } = await supabase
+    .from("compras")
+    .update({ situacao: "cancelada" })
+    .eq("id", id)
+    .eq("situacao", "aberta")
+    .select("id");
   if (error) return { erro: erroDoBanco(error) };
   revalidar(id);
-  return {};
+  if (!data?.length) {
+    // Ninguém foi alterado: outra pessoa recebeu ou cancelou antes. Mostra a situação real.
+    const { data: atual } = await supabase.from("compras").select("situacao").eq("id", id).maybeSingle();
+    return { erro: mensagemCompraNaoCancelada(atual?.situacao) };
+  }
+  return { ok: "Compra cancelada." };
 }

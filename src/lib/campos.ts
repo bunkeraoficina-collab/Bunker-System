@@ -35,6 +35,8 @@ export function erroDoBanco(e: { message: string; code?: string } | null): strin
   if (e.code === "23505") {
     if (e.message.includes("motos_placa")) return "Já existe uma moto com essa placa.";
     if (e.message.includes("produtos_codigo")) return "Já existe uma peça com esse código.";
+    if (e.message.includes("notas_fiscais_chave_unica")) return "Já existe uma nota registrada com essa chave de acesso.";
+    if (e.message.includes("notas_fiscais_numero_unico")) return "Já existe uma nota desse tipo com essa série e esse número.";
     return "Esse registro já existe.";
   }
   if (e.code === "23503") return "Não dá para apagar: esse registro está ligado a uma OS ou moto.";

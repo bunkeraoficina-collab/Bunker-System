@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { erroDoBanco, numero, texto } from "@/lib/campos";
+import { data, moeda } from "@/lib/formato";
 import { exigirDono, usuarioAtual } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import type { Resultado } from "@/lib/tipos";
@@ -37,6 +38,19 @@ export async function registrarNota(_: Resultado, form: FormData): Promise<Resul
     link_pdf: link(texto(form, "link_pdf")),
     provedor: "manual",
   });
+  if (error?.code === "23505") {
+    // A mesma nota já está registrada (mesma chave, ou mesmo tipo + série + número): mostra a que existe.
+    const chave = texto(form, "chave")?.replace(/\D/g, "") || null;
+    const numeroNota = texto(form, "numero");
+    let busca = supabase.from("notas_fiscais").select("numero, serie, emitida_em, valor").neq("situacao", "cancelada").limit(1);
+    busca = chave && error.message.includes("chave") ? busca.eq("chave", chave) : busca.eq("tipo", tipo).eq("numero", numeroNota ?? "");
+    const { data: existente } = await busca.maybeSingle();
+    return {
+      erro: existente
+        ? `Essa nota já está registrada: nº ${existente.numero ?? "—"}${existente.serie ? ` série ${existente.serie}` : ""}, emitida em ${data(existente.emitida_em)}, ${moeda(existente.valor)}. Nada foi gravado.`
+        : erroDoBanco(error),
+    };
+  }
   if (error) return { erro: erroDoBanco(error) };
   revalidatePath("/fiscal");
   if (osId) revalidatePath(`/os/${osId}`);

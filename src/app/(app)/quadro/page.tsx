@@ -5,6 +5,7 @@ import { BotaoAcao } from "@/components/botao-acao";
 import { FormAcao } from "@/components/form-acao";
 import { filtroBuscaOS, SELECT_RESUMO } from "@/lib/consultas-os";
 import { listarMecanicos } from "@/lib/equipe";
+import { cicloDaOS, clienteAvisado, estadoAviso, ROTULO_AVISO, type EstadoAviso } from "@/lib/regras";
 import { diasDesde, hoje, inicioDoPeriodo, moeda, placa, PROXIMA, SITUACOES } from "@/lib/formato";
 import { usuarioAtual } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
@@ -32,7 +33,7 @@ const PERIODOS = [
   { valor: "30", rotulo: "30 dias" },
 ];
 
-function Cartao({ o, avisado }: { o: OSResumo; avisado?: boolean }) {
+function Cartao({ o, aviso = "pendente" }: { o: OSResumo; aviso?: EstadoAviso }) {
   const proxima = PROXIMA[o.situacao];
   const dias = diasDesde(o.aberta_em);
   const atrasada = o.previsao && o.situacao !== "entregue" && o.previsao < hoje();
@@ -56,16 +57,16 @@ function Cartao({ o, avisado }: { o: OSResumo; avisado?: boolean }) {
         </div>
       </Link>
       {o.situacao === "pronta" &&
-        (avisado ? (
+        (clienteAvisado(aviso) ? (
           <p className="mt-2 flex items-center justify-center gap-1 text-xs text-verde">
-            <Check size={12} aria-hidden /> Cliente avisado
+            <Check size={12} aria-hidden /> {ROTULO_AVISO[aviso]}
           </p>
         ) : (
           <Link
             href={`/os/${o.id}#avisar`}
             className="mt-2 flex w-full items-center justify-center gap-1 rounded bg-verde/20 py-1 text-xs text-verde hover:bg-verde/30"
           >
-            <MessageCircle size={12} aria-hidden /> Avisar no WhatsApp
+            <MessageCircle size={12} aria-hidden /> {ROTULO_AVISO[aviso]}
           </Link>
         ))}
       {proxima && (
@@ -112,12 +113,12 @@ export default async function Quadro({ searchParams }: PageProps<"/quadro">) {
   const [{ data: a }, { data: e }, mecanicos] = await Promise.all([abertas, entregues, listarMecanicos()]);
   const todas = [...((a ?? []) as unknown as OSResumo[]), ...((e ?? []) as unknown as OSResumo[])];
   const porColuna = Object.fromEntries(COLUNAS.map((c) => [c, todas.filter((o) => o.situacao === c)])) as Record<SituacaoOS, OSResumo[]>;
-  // Prontas: quais já tiveram o cliente avisado no WhatsApp.
+  // Prontas: estado do aviso no WhatsApp no ciclo atual (mesmo critério da página da OS).
   const idsProntas = porColuna.pronta.map((o) => o.id);
   const { data: avisos } = idsProntas.length
-    ? await supabase.from("avisos_whatsapp").select("os_id").in("os_id", idsProntas).neq("situacao", "erro")
+    ? await supabase.from("avisos_whatsapp").select("os_id, situacao, ciclo").in("os_id", idsProntas)
     : { data: [] };
-  const avisadas = new Set((avisos ?? []).map((x) => x.os_id));
+  const avisoDe = (o: OSResumo) => estadoAviso((avisos ?? []).filter((x) => x.os_id === o.id), cicloDaOS(o));
   const dentro = todas.filter((o) => SITUACOES[o.situacao].dentro);
   const fora = porColuna.entregue;
   // Orçamento esquecido: sem resposta há muito tempo (o dono pode arquivar tudo de uma vez).
@@ -201,7 +202,7 @@ export default async function Quadro({ searchParams }: PageProps<"/quadro">) {
               <span className="font-mono text-sm">{porColuna[c].length}</span>
             </header>
             <ul className="space-y-2">
-              {porColuna[c].map((o) => <Cartao key={o.id} o={o} avisado={avisadas.has(o.id)} />)}
+              {porColuna[c].map((o) => <Cartao key={o.id} o={o} aviso={o.situacao === "pronta" ? avisoDe(o) : undefined} />)}
               {porColuna[c].length === 0 && <li className="rounded-md border border-dashed border-borda p-3 text-center text-xs text-apagado">vazio</li>}
             </ul>
           </section>
