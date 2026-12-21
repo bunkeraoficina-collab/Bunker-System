@@ -18,6 +18,8 @@ export function FormCliente({ cliente, voltarPara }: { cliente?: Cliente; voltar
       <CampoDocumento defaultValue={cliente?.cpf_cnpj ?? ""} nascimentoInicial={cliente?.data_nascimento} situacaoInicial={cliente?.cpf_situacao} />
       <Campo rotulo="E-mail" name="email" type="email" defaultValue={cliente?.email ?? ""} />
       <CampoEndereco defaultValue={cliente?.endereco ?? ""} />
+      <Campo rotulo="Como nos conheceu" name="como_conheceu" placeholder="Indicação, Instagram, passou na frente..." defaultValue={cliente?.como_conheceu ?? ""} />
+      <Campo rotulo="Quem indicou" name="indicado_por" defaultValue={cliente?.indicado_por ?? ""} />
       <AreaTexto rotulo="Observações" name="observacoes" defaultValue={cliente?.observacoes ?? ""} className="sm:col-span-2" />
     </FormAcao>
   );

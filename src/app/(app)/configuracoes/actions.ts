@@ -16,6 +16,7 @@ export async function salvarConfiguracoes(_: Resultado, form: FormData): Promise
     nome_oficina: nome,
     checklist_entrada_ativo: form.get("checklist_entrada_ativo") === "on",
     fotos_os_ativo: form.get("fotos_os_ativo") === "on",
+    bloquear_estoque_negativo: form.get("bloquear_estoque_negativo") === "on",
     dados_oficina: String(form.get("dados_oficina") ?? "").trim(),
     termos_os: String(form.get("termos_os") ?? "").trim(),
   };

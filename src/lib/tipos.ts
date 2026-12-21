@@ -36,6 +36,9 @@ export type Cliente = {
   cpf_aviso_em: string | null;
   cpf_consultado_em: string | null;
   cpf_situacao: string | null;
+  ativo?: boolean;
+  como_conheceu?: string | null;
+  indicado_por?: string | null;
   telefone: string | null;
   email: string | null;
   endereco: string | null;
@@ -64,6 +67,10 @@ export type Produto = {
   marca: string | null;
   custo: number;
   preco_venda: number;
+  preco_balcao?: number | null;
+  localizacao?: string | null;
+  codigos_similares?: string | null;
+  aplicacao_motos?: string | null;
   estoque_atual: number;
   estoque_minimo: number;
   ativo: boolean;
@@ -74,6 +81,10 @@ export type Servico = {
   descricao: string;
   preco: number;
   tempo_estimado_min: number | null;
+  terceiro?: boolean;
+  vida_util_km?: number | null;
+  vida_util_meses?: number | null;
+  modelo_moto?: string | null;
   ativo: boolean;
 };
 
@@ -98,6 +109,8 @@ export type OrdemServico = {
   defeito_relatado: string | null;
   diagnostico: string | null;
   observacoes: string | null;
+  km_saida?: number | null;
+  observacao_interna?: string | null;
   previsao: string | null;
   aberta_em: string;
   finalizada_em: string | null;
@@ -185,9 +198,25 @@ export type Lancamento = {
   fixo_id: string | null;
   parcela: number | null;
   parcelas: number | null;
+  maquina_id?: string | null;
+  taxa_cartao?: number;
+  juros?: number;
+  desconto?: number;
   observacoes: string | null;
   origem: string;
   criado_em: string;
+};
+
+export type MaquinaCartao = {
+  id: string;
+  nome: string;
+  conta_id: string | null;
+  taxa_debito: number;
+  taxa_credito: number;
+  taxa_parcelado: number;
+  dias_debito: number;
+  dias_credito: number;
+  ativo: boolean;
 };
 
 export type MovimentoEstoque = {
@@ -195,7 +224,7 @@ export type MovimentoEstoque = {
   produto_id: string;
   quantidade: number;
   custo_unitario: number | null;
-  origem: "os" | "compra" | "ajuste" | "balcao";
+  origem: "os" | "compra" | "ajuste" | "balcao" | "devolucao";
   os_id: string | null;
   compra_id: string | null;
   venda_id: string | null;

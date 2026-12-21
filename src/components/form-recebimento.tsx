@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { FormAcao } from "@/components/form-acao";
 import { contaPadrao, FORMAS, LISTA_FORMAS } from "@/lib/dinheiro";
-import type { Conta, FormaPagamento, Resultado } from "@/lib/tipos";
+import type { Conta, FormaPagamento, MaquinaCartao, Resultado } from "@/lib/tipos";
 
 /** Recebimento de OS: a conta muda sozinha conforme a forma, e crédito pede parcelas. */
 export function FormRecebimento({
@@ -11,11 +11,13 @@ export function FormRecebimento({
   osId,
   falta,
   contas,
+  maquinas = [],
 }: {
   acao: (anterior: Resultado, form: FormData) => Promise<Resultado>;
   osId: string;
   falta: number;
   contas: Conta[];
+  maquinas?: MaquinaCartao[];
 }) {
   const [forma, setForma] = useState<FormaPagamento>("pix");
   const valor = falta > 0 ? falta.toFixed(2).replace(".", ",") : "";
@@ -42,6 +44,23 @@ export function FormRecebimento({
             <option key={c.id} value={c.id}>{c.nome}</option>
           ))}
         </select>
+      </div>
+      {(forma === "debito" || forma === "credito") && maquinas.length > 0 && (
+        <div>
+          <label className="rotulo" htmlFor="maquina_id">Máquina</label>
+          <select id="maquina_id" name="maquina_id" className="campo" defaultValue="">
+            <option value="">—</option>
+            {maquinas.map((m) => <option key={m.id} value={m.id}>{m.nome}</option>)}
+          </select>
+        </div>
+      )}
+      <div>
+        <label className="rotulo" htmlFor="juros">Juros cobrados (R$)</label>
+        <input id="juros" name="juros" className="campo" inputMode="decimal" placeholder="0,00" />
+      </div>
+      <div>
+        <label className="rotulo" htmlFor="desconto">Desconto dado (R$)</label>
+        <input id="desconto" name="desconto" className="campo" inputMode="decimal" placeholder="0,00" />
       </div>
       {forma === "credito" && (
         <div>

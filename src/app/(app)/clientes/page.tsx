@@ -18,13 +18,15 @@ type Linha = {
 
 export default async function PaginaClientes({ searchParams }: PageProps<"/clientes">) {
   await usuarioAtual();
-  const { q, novo } = await searchParams;
+  const { q, novo, situacao } = await searchParams;
+  const inativos = situacao === "inativos";
   const termo = termoBusca(q);
 
   const supabase = await criarClienteServidor();
   let consulta = supabase
     .from("clientes")
     .select("id, nome, telefone, motos(placa, modelo)")
+    .eq("ativo", !inativos)
     .order("nome")
     .limit(200);
 
@@ -60,6 +62,9 @@ export default async function PaginaClientes({ searchParams }: PageProps<"/clien
 
       <div className="mt-6 flex gap-3">
         <Busca valor={termo} placeholder="Buscar por nome, telefone, CPF ou placa" />
+        <Link href={inativos ? "/clientes" : "/clientes?situacao=inativos"} className="botao-secundario whitespace-nowrap">
+          {inativos ? "Ver ativos" : "Ver inativos"}
+        </Link>
       </div>
 
       {clientes.length === 0 ? (

@@ -26,6 +26,43 @@ Regra do projeto: **toda alteração no plano ou no sistema entra aqui**, com da
 
 ## Registro de alterações
 
+### 18/12/2026 — Catálogo do OficinaSystem, grupos 2 a 4 (peças/estoque, caixa/financeiro, relacionamento/auditoria/backup)
+
+**Grupo 2: peças, serviços e estoque** (migração `20261218000006_produtos_servicos_estoque.sql`, só colunas e regras)
+- Peças: preço no balcão separado do preço na OS (o balcão usa o dele, ou o da OS se vazio), localização na prateleira, códigos similares, "serve nas motos"; busca acha por esses campos. Mecânico continua sem mexer em preço.
+- Serviços: serviço de terceiro, vida útil em km e em meses, modelo de moto.
+- Botão "Adicionar peças e serviços comuns de moto" (catálogo inicial em `src/lib/catalogo-base.ts`, preço zerado, não duplica). Reajuste de todos os preços em % (só o dono).
+- Estoque: devolução do cliente e ao fornecedor como tipo de movimento; chave em Configurações "Bloquear saída maior que o estoque" (desligada por padrão); tela "Lista de compras sugerida" (`/compras/sugestoes`: abaixo do mínimo e peças pedidas pelas OS aprovadas/em execução sem saldo).
+
+**Grupo 3: caixa e financeiro** (migração `20261218000007_caixa_maquinas.sql`)
+- Tabela nova `maquinas_cartao` (taxas de débito, crédito à vista e parcelado, dias para cair) com RLS (dono e atendente leem, só dono altera) e histórico. Cadastro em Dashboard financeiro > Contas e categorias.
+- Recebimento da OS: escolhe a máquina e grava a taxa descontada; campos de juros cobrados e desconto dado (informativos, o valor recebido continua sendo o que entrou). Parcelas limitadas a 24.
+- Recibo avulso em PDF (`/recibo`, só dono e atendente; nada é gravado). "Pagar várias contas de uma vez" em contas a pagar (até a data, por fornecedor). Na OS, o dono vê aviso quando um item sai por menos do que custou.
+
+**Grupo 4: relacionamento, auditoria e backup** (sem migração)
+- Tela Relacionamento: clientes novos/ativos (até 6 meses)/quase inativos (6 a 12)/inativos, aniversariantes do mês, devedores (OS entregues com saldo) e taxa de orçamento que virou serviço em 90 dias; botão de WhatsApp com mensagem pronta (lista e wa.me, sem envio automático).
+- Relatórios: aba "Itens removidos e retrabalho" (quem tirou item de OS, pelo histórico; retornos em garantia).
+- Backup completo em ZIP (um CSV por tipo) em Configurações; sem usuários e sem o link secreto do cliente; só o dono baixa. ZIP gerado em `src/lib/zip.ts`, sem biblioteca nova.
+- Impressão "Termo de consentimento" do teste de rodagem (texto padrão; a chave `termo_consentimento` em Configurações ainda não tem tela).
+
+**Fica pendente**
+- Terceiros/decisão do dono: emissão de nota fiscal (contador e emissor pago), WhatsApp automático e campanhas em massa, conciliação bancária, importar histórico do OficinaSystem (precisa do ZIP de backup deles), controle de acesso por IP/data.
+- Não feito por ora: permissões por ação no estilo grupos (hoje são 3 perfis fixos), tempo por mecânico, transferência entre contas, multa e juros automáticos nas contas, assinatura do cliente na tela, checklist de saída, entrada de estoque por XML da nota.
+
+**Por quê**: pedido do dono de aplicar tudo que faltava do catálogo e conferir o que já existia.
+
+### 18/12/2026 — Catálogo do OficinaSystem, grupo 1: OS, quadro, clientes e motos
+
+**O que mudou**
+- Comparação do catálogo do OficinaSystem com o código: `comparacao/oficinasystem-vs-bunker.md` na pasta de arquivos do projeto. Dividida em 4 grupos de PRs (OS/clientes, produtos/estoque, caixa/financeiro, relacionamento/relatórios/segurança).
+- Migração `20261218000005_os_clientes_dia_a_dia.sql` (sem tabela nova, só colunas; RLS e histórico já valem): `clientes.ativo`, `como_conheceu`, `indicado_por`; `ordens_servico.km_saida` e `observacao_interna`; o km da moto passa a considerar também o km de saída. **A aplicar pelo dono no SQL Editor antes de publicar este PR.**
+- Clientes: inativar/reativar (some da lista, da busca de nova OS, do cache offline, da agenda e do balcão; histórico fica) e lista com botão "Ver inativos"; campos "Como nos conheceu" e "Quem indicou".
+- Motos: "Trocar dono" pelo CPF/CNPJ do novo dono; as OS antigas continuam ligadas à moto.
+- OS: km na saída; observação interna (não sai na impressão); impressões novas além do PDF completo: folha da bancada (sem valores, com caixas de diagnóstico e serviços executados), só o total e cupom de 80 mm (térmica).
+- Quadro: alerta quando há OS em orçamento/aguardando aprovação há 15 dias ou mais, e o dono pode arquivar (cancelar) em lote as com mais de N dias.
+
+**Por quê**: pedido do dono de aplicar as funções do catálogo do OficinaSystem. O aviso "moto pronta" por WhatsApp já existia.
+
 ### 18/12/2026 — Trava de caixa fechado
 
 **O que mudou**

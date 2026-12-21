@@ -15,9 +15,9 @@ export default async function PaginaBalcao() {
   if (u.perfil === "mecanico") redirect("/");
   const supabase = await criarClienteServidor();
   const [{ data: produtos }, { data: contas }, { data: clientes }, { data: vendas }, { data: caixa }] = await Promise.all([
-    supabase.from("produtos").select("id, descricao, codigo, preco_venda, estoque_atual").eq("ativo", true).order("descricao").limit(3000),
+    supabase.from("produtos").select("id, descricao, codigo, preco_venda, preco_balcao, estoque_atual").eq("ativo", true).order("descricao").limit(3000),
     supabase.from("contas").select("*").eq("ativo", true),
-    supabase.from("clientes").select("id, nome").order("nome").limit(3000),
+    supabase.from("clientes").select("id, nome").eq("ativo", true).order("nome").limit(3000),
     supabase.from("vendas").select("*, clientes(nome)").order("criado_em", { ascending: false }).limit(20),
     supabase.from("caixas").select("id").is("fechado_em", null).maybeSingle(),
   ]);

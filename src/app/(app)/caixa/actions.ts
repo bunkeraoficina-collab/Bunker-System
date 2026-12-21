@@ -92,7 +92,23 @@ export async function receberOS(_: Resultado, form: FormData): Promise<Resultado
   if (!LISTA_FORMAS.includes(forma)) return { erro: "Escolha a forma de pagamento." };
   if (!valor || Number.isNaN(valor) || valor <= 0) return { erro: "Informe o valor recebido." };
 
+  const juros = numero(form, "juros") ?? 0;
+  const desconto = numero(form, "desconto") ?? 0;
+  if ([juros, desconto].some((n) => Number.isNaN(n) || n < 0)) return { erro: "Juros e desconto precisam ser valores positivos." };
+
   const supabase = await criarClienteServidor();
+  // Taxa da máquina de cartão (se escolheram uma): fica registrada para saber o líquido que cai.
+  let maquinaId: string | null = null;
+  let taxa = 0;
+  const maquina = texto(form, "maquina_id");
+  if (maquina && (forma === "debito" || forma === "credito")) {
+    const { data: m } = await supabase.from("maquinas_cartao").select("id, taxa_debito, taxa_credito, taxa_parcelado").eq("id", maquina).eq("ativo", true).maybeSingle();
+    if (m) {
+      maquinaId = m.id;
+      const pct = forma === "debito" ? m.taxa_debito : parcelas > 1 ? m.taxa_parcelado : m.taxa_credito;
+      taxa = Math.round(valor * Number(pct)) / 100;
+    }
+  }
   const { data: os } = await supabase.from("ordens_servico").select("numero, cliente_id").eq("id", osId).single();
   const caixa = await caixaAberto();
   if (forma === "dinheiro" && !caixa) return { erro: "Para receber em dinheiro, abra o caixa do dia primeiro." };
@@ -102,7 +118,11 @@ export async function receberOS(_: Resultado, form: FormData): Promise<Resultado
     descricao: `OS #${os?.numero}`,
     valor,
     forma,
-    parcelas: forma === "credito" ? Math.max(1, parcelas) : null,
+    parcelas: forma === "credito" ? Math.min(Math.max(1, parcelas), 24) : null,
+    maquina_id: maquinaId,
+    taxa_cartao: taxa,
+    juros,
+    desconto,
     conta_id: texto(form, "conta_id"),
     categoria_id: await categoriaPorNome("entrada", "Serviços (OS)"),
     os_id: osId,

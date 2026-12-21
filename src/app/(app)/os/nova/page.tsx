@@ -41,6 +41,7 @@ export default async function NovaOS({ searchParams }: PageProps<"/os/nova">) {
         .from("clientes")
         .select("id, nome, telefone, motos(placa, modelo)")
         .or(filtros.join(","))
+        .eq("ativo", true)
         .order("nome")
         .limit(30);
       resultados = (data ?? []) as typeof resultados;

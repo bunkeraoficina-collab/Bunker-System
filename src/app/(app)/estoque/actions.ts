@@ -22,15 +22,17 @@ export async function ajustarEstoque(_: Resultado, form: FormData): Promise<Resu
     const { data } = await supabase.from("produtos").select("estoque_atual").eq("id", produto).single();
     delta = qtd - Number(data?.estoque_atual ?? 0);
     if (delta === 0) return { ok: "O saldo já estava certo." };
-  } else if (modo === "saida") delta = -Math.abs(qtd);
+  } else if (modo === "saida" || modo === "devolucao_fornecedor") delta = -Math.abs(qtd);
   else delta = Math.abs(qtd);
   if (delta === 0) return { erro: "Quantidade zero." };
 
   const { error } = await supabase.from("movimentos_estoque").insert({
     produto_id: produto,
     quantidade: delta,
-    origem: "ajuste",
-    observacao: texto(form, "observacao") ?? (modo === "contagem" ? "Contagem" : null),
+    origem: modo === "devolucao_cliente" || modo === "devolucao_fornecedor" ? "devolucao" : "ajuste",
+    observacao:
+      texto(form, "observacao") ??
+      (modo === "contagem" ? "Contagem" : modo === "devolucao_cliente" ? "Devolução do cliente" : modo === "devolucao_fornecedor" ? "Devolução ao fornecedor" : null),
   });
   if (error) return { erro: erroDoBanco(error) };
   revalidatePath("/estoque");

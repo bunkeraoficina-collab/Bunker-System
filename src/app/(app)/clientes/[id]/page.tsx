@@ -10,7 +10,7 @@ import { data, moeda, placa } from "@/lib/formato";
 import { usuarioAtual } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/server";
 import type { Cliente, Moto, OrdemServico } from "@/lib/tipos";
-import { apagarCliente, apagarMoto } from "../actions";
+import { alternarClienteAtivo, apagarCliente, apagarMoto, trocarDonoMoto } from "../actions";
 
 export const metadata: Metadata = { title: "Cliente" };
 
@@ -40,7 +40,10 @@ export default async function PaginaCliente({ params }: PageProps<"/clientes/[id
       <Link href="/clientes" className="inline-flex items-center gap-1 text-sm text-apagado hover:text-papel">
         <ArrowLeft size={16} aria-hidden /> Clientes
       </Link>
-      <h1 className="titulo-pagina mt-2">{cliente.nome}</h1>
+      <div className="mt-2 flex flex-wrap items-center gap-3">
+        <h1 className="titulo-pagina">{cliente.nome}</h1>
+        {cliente.ativo === false && <span className="rounded bg-parede px-2 py-0.5 text-xs uppercase text-apagado">Inativo</span>}
+      </div>
 
       <section className="mt-6">
         <FormCliente cliente={cliente} />
@@ -67,6 +70,14 @@ export default async function PaginaCliente({ params }: PageProps<"/clientes/[id
               </summary>
               <div className="border-t border-borda p-4">
                 <FormMoto clienteId={cliente.id} moto={m} />
+                <FormAcao acao={trocarDonoMoto} botao="Trocar dono" enviando="Trocando..." botaoClasse="botao-secundario" className="mt-4 flex flex-wrap items-end gap-3">
+                  <input type="hidden" name="moto_id" value={m.id} />
+                  <input type="hidden" name="cliente_id" value={cliente.id} />
+                  <div>
+                    <label className="rotulo" htmlFor={`dono-${m.id}`}>Novo dono (CPF ou CNPJ já cadastrado)</label>
+                    <input id={`dono-${m.id}`} name="documento" inputMode="numeric" className="campo" />
+                  </div>
+                </FormAcao>
                 {dono && (
                   <FormAcao acao={apagarMoto} botao="Apagar moto" enviando="Apagando..." botaoClasse="botao-secundario mt-3 text-ferrugem" className="mt-2">
                     <input type="hidden" name="id" value={m.id} />
@@ -109,8 +120,23 @@ export default async function PaginaCliente({ params }: PageProps<"/clientes/[id
         )}
       </section>
 
+      <section className="mt-10 border-t border-borda pt-6">
+        <FormAcao
+          acao={alternarClienteAtivo}
+          botao={cliente.ativo === false ? "Reativar cliente" : "Inativar cliente"}
+          enviando="Salvando..."
+          botaoClasse="botao-secundario"
+        >
+          <input type="hidden" name="id" value={cliente.id} />
+          <input type="hidden" name="ativo" value={cliente.ativo === false ? "1" : "0"} />
+          <p className="mb-2 w-full text-sm text-apagado">
+            Inativo some da lista e das buscas de nova OS, mas o histórico fica guardado.
+          </p>
+        </FormAcao>
+      </section>
+
       {dono && (
-        <section className="mt-10 border-t border-borda pt-6">
+        <section className="mt-6 border-t border-borda pt-6">
           <FormAcao acao={apagarCliente} botao="Apagar cliente" enviando="Apagando..." botaoClasse="botao-secundario text-ferrugem">
             <input type="hidden" name="id" value={cliente.id} />
             <p className="mb-2 w-full text-sm text-apagado">Só dá para apagar cliente sem motos e sem OS.</p>
